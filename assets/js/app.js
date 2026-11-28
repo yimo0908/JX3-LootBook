@@ -35,7 +35,6 @@
     progressFill: document.getElementById('progressFill'),
     progressLabel: document.getElementById('progressLabel'),
     sourceNote: document.getElementById('sourceNote'),
-    sourceName: document.getElementById('sourceName'),
     lead: document.getElementById('leadText'),
     toast: document.getElementById('toast'),
     sidebar: document.getElementById('sidebar'),
@@ -218,11 +217,11 @@
       '<td class="col-owned"><input type="checkbox" class="owned-check" data-id="' + item.id + '"' +
         (owned ? ' checked' : '') + ' aria-label="已获得：' + escapeHtml(item.name) + '"></td>' +
       '<td class="col-name"><span class="item-name">' + itemNameHtml(item) + '</span></td>' +
-      '<td class="col-usernote"><input type="text" class="user-note-input" data-id="' + item.id +
-        '" value="' + escapeHtml(state.notes[item.id] || '') + '" placeholder="我的备注" maxlength="200" aria-label="我的备注：' + escapeHtml(item.name) + '"></td>' +
       '<td class="col-part">' + (item.part ? '<span class="part-tag">' + highlight(item.part, state.query) + '</span>' : '') + '</td>' +
       '<td class="col-boss">' + (item.boss ? highlight(item.boss, state.query) : '') + '</td>' +
       '<td class="col-note">' + (item.note ? '<span class="note-text">' + nl2br(item.note) + '</span>' : '') + '</td>' +
+      '<td class="col-usernote"><input type="text" class="user-note-input" data-id="' + item.id +
+        '" value="' + escapeHtml(state.notes[item.id] || '') + '" placeholder="我的备注" maxlength="200" aria-label="我的备注：' + escapeHtml(item.name) + '"></td>' +
     '</tr>';
   }
 
@@ -237,7 +236,7 @@
       '</div>' +
       '<div class="group-body">' +
         '<table class="item-table">' +
-          '<thead><tr><th class="col-owned"></th><th class="col-name">特殊掉落</th><th class="col-usernote">我的备注</th><th class="col-part">部位</th><th class="col-boss">首领</th><th class="col-note">备注</th></tr></thead>' +
+          '<thead><tr><th class="col-owned"></th><th class="col-name">特殊掉落</th><th class="col-part">部位</th><th class="col-boss">首领</th><th class="col-note">备注</th><th class="col-usernote">我的备注</th></tr></thead>' +
           '<tbody>' + group.items.map(itemRow).join('') + '</tbody>' +
         '</table>' +
       '</div>' +
@@ -275,7 +274,6 @@
     }).join('');
     els.lead.textContent = '共 ' + totalCount() + ' 件挂件条目（含 ' + view.meta.counts.variants + ' 件改款）。勾选状态与我的备注保存在本机 cookie / localStorage，可导入导出。';
     els.sourceNote.textContent = '生成时间：' + view.meta.generated;
-    els.sourceName.textContent = view.meta.source;
     updateProgress();
     restoreCollapse();
     setupScrollSpy();
