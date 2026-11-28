@@ -261,6 +261,12 @@ def main():
     for item in items(data).values():
         item["name"] = item["name"].replace("★", "").strip()
 
+    # 27. Sort 逐虎驱狼 items by boss: 安雨 → 白陶 → 史思明 (stable within boss).
+    boss_order = {"安雨": 0, "白陶": 1, "史思明": 2}
+    zhuhu = groups(data).get("v3-g15")
+    if zhuhu:
+        zhuhu["items"].sort(key=lambda i: boss_order.get(i["boss"], 99))
+
     # Refresh counters
     all_items = [i for s in data["sections"] for g in s["groups"] for i in g["items"]]
     data["meta"]["counts"].update(

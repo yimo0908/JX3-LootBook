@@ -8,10 +8,14 @@
 
   var COOKIE_KEY = 'jx3loot_owned';
   var STORE_KEY = 'jx3loot_owned';
+  var NOTE_COOKIE_KEY = 'jx3loot_notes';
+  var NOTE_STORE_KEY = 'jx3loot_notes';
   var COOKIE_DAYS = 365;
+  var COOKIE_SAFE_LEN = 3500;
 
   var state = {
     owned: loadOwned(),
+    notes: loadNotes(),
     query: '',
     quick: 'all',
     part: 'all',
@@ -37,7 +41,10 @@
     sidebar: document.getElementById('sidebar'),
     backdrop: document.getElementById('backdrop'),
     menuBtn: document.getElementById('menuBtn'),
-    toggleAllBtn: document.getElementById('toggleAllBtn')
+    toggleAllBtn: document.getElementById('toggleAllBtn'),
+    exportBtn: document.getElementById('exportDataBtn'),
+    importBtn: document.getElementById('importDataBtn'),
+    importFile: document.getElementById('importFileInput')
   };
 
   /* ---------- Utilities ---------- */
@@ -69,31 +76,44 @@
     showToast.timer = setTimeout(function () { els.toast.hidden = true; }, 1800);
   }
 
-  /* ---------- Owned-state persistence ---------- */
-  function readCookie() {
+  /* ---------- Local persistence: cookie + localStorage ---------- */
+  function readCookie(key) {
     try {
       var parts = document.cookie.split(';');
       for (var i = 0; i < parts.length; i++) {
         var p = parts[i].trim();
-        if (p.indexOf(COOKIE_KEY + '=') === 0) {
-          return decodeURIComponent(p.slice(COOKIE_KEY.length + 1));
+        if (p.indexOf(key + '=') === 0) {
+          return decodeURIComponent(p.slice(key.length + 1));
         }
       }
     } catch (e) { /* file:// or privacy mode */ }
     return null;
   }
 
-  function writeCookie(value) {
+  function writeCookie(key, value) {
     try {
-      document.cookie = COOKIE_KEY + '=' + encodeURIComponent(value) + '; path=/; max-age=' + (COOKIE_DAYS * 86400) + '; SameSite=Lax';
-    } catch (e) { /* ignore */ }
+      var encoded = encodeURIComponent(value);
+      if (encoded.length + key.length > COOKIE_SAFE_LEN) return false;
+      document.cookie = key + '=' + encoded + '; path=/; max-age=' + (COOKIE_DAYS * 86400) + '; SameSite=Lax';
+      return true;
+    } catch (e) { return false; }
+  }
+
+  function readPersisted(cookieKey, storeKey) {
+    var raw = readCookie(cookieKey);
+    if (raw === null || raw === undefined) {
+      try { raw = window.localStorage.getItem(storeKey); } catch (e) { raw = null; }
+    }
+    return raw;
+  }
+
+  function writePersisted(cookieKey, storeKey, value) {
+    writeCookie(cookieKey, value);
+    try { window.localStorage.setItem(storeKey, value); } catch (e) { /* ignore */ }
   }
 
   function loadOwned() {
-    var raw = readCookie();
-    if (raw === null || raw === undefined) {
-      try { raw = window.localStorage.getItem(STORE_KEY); } catch (e) { raw = null; }
-    }
+    var raw = readPersisted(COOKIE_KEY, STORE_KEY);
     var ids = {};
     if (raw) {
       raw.split(',').forEach(function (part) {
@@ -106,8 +126,28 @@
 
   function saveOwned() {
     var value = Object.keys(state.owned).map(Number).sort(function (a, b) { return a - b; }).join(',');
-    writeCookie(value);
-    try { window.localStorage.setItem(STORE_KEY, value); } catch (e) { /* ignore */ }
+    writePersisted(COOKIE_KEY, STORE_KEY, value);
+  }
+
+  function loadNotes() {
+    var raw = readPersisted(NOTE_COOKIE_KEY, NOTE_STORE_KEY);
+    var notes = {};
+    if (raw) {
+      try {
+        var parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+          Object.keys(parsed).forEach(function (key) {
+            var n = parseInt(key, 10);
+            if (!isNaN(n) && n > 0 && parsed[key] != null) notes[n] = String(parsed[key]);
+          });
+        }
+      } catch (e) { /* ignore corrupt data */ }
+    }
+    return notes;
+  }
+
+  function saveNotes() {
+    writePersisted(NOTE_COOKIE_KEY, NOTE_STORE_KEY, JSON.stringify(state.notes));
   }
 
   /* ---------- Manual data source (file only) ---------- */
@@ -178,6 +218,8 @@
       '<td class="col-owned"><input type="checkbox" class="owned-check" data-id="' + item.id + '"' +
         (owned ? ' checked' : '') + ' aria-label="已获得：' + escapeHtml(item.name) + '"></td>' +
       '<td class="col-name"><span class="item-name">' + itemNameHtml(item) + '</span></td>' +
+      '<td class="col-usernote"><input type="text" class="user-note-input" data-id="' + item.id +
+        '" value="' + escapeHtml(state.notes[item.id] || '') + '" placeholder="我的备注" maxlength="200" aria-label="我的备注：' + escapeHtml(item.name) + '"></td>' +
       '<td class="col-part">' + (item.part ? '<span class="part-tag">' + highlight(item.part, state.query) + '</span>' : '') + '</td>' +
       '<td class="col-boss">' + (item.boss ? highlight(item.boss, state.query) : '') + '</td>' +
       '<td class="col-note">' + (item.note ? '<span class="note-text">' + nl2br(item.note) + '</span>' : '') + '</td>' +
@@ -195,7 +237,7 @@
       '</div>' +
       '<div class="group-body">' +
         '<table class="item-table">' +
-          '<thead><tr><th class="col-owned"></th><th class="col-name">特殊掉落</th><th class="col-part">部位</th><th class="col-boss">首领</th><th class="col-note">备注</th></tr></thead>' +
+          '<thead><tr><th class="col-owned"></th><th class="col-name">特殊掉落</th><th class="col-usernote">我的备注</th><th class="col-part">部位</th><th class="col-boss">首领</th><th class="col-note">备注</th></tr></thead>' +
           '<tbody>' + group.items.map(itemRow).join('') + '</tbody>' +
         '</table>' +
       '</div>' +
@@ -231,7 +273,7 @@
     els.partFilters.innerHTML = Object.keys(parts).map(function (p) {
       return '<button class="chip" type="button" data-part="' + escapeHtml(p) + '">' + escapeHtml(p) + '</button>';
     }).join('');
-    els.lead.textContent = '共 ' + totalCount() + ' 件挂件条目（含 ' + view.meta.counts.variants + ' 件改款），按资料原顺序编排。勾选状态保存在本机 cookie，重新访问自动恢复。';
+    els.lead.textContent = '共 ' + totalCount() + ' 件挂件条目（含 ' + view.meta.counts.variants + ' 件改款）。勾选状态与我的备注保存在本机 cookie / localStorage，可导入导出。';
     els.sourceNote.textContent = '生成时间：' + view.meta.generated;
     els.sourceName.textContent = view.meta.source;
     updateProgress();
@@ -260,7 +302,7 @@
     if (state.quick === 'missing' && state.owned[item.id]) return false;
     if (state.part !== 'all' && item.part !== state.part) return false;
     if (state.query) {
-      var haystack = [item.name, item.boss, item.part, item.note].join(' ').toLowerCase();
+      var haystack = [item.name, item.boss, item.part, item.note, state.notes[item.id] || ''].join(' ').toLowerCase();
       if (haystack.indexOf(state.query.toLowerCase()) === -1) return false;
     }
     return true;
@@ -321,6 +363,30 @@
     updateProgress();
     if (state.quick === 'missing') applyFilter();
   });
+
+  els.sections.addEventListener('input', function (event) {
+    var input = event.target;
+    if (!input.classList.contains('user-note-input')) return;
+    var id = Number(input.dataset.id);
+    var value = input.value.trim();
+    if (value) state.notes[id] = value;
+    else delete state.notes[id];
+    clearTimeout(saveNotes.timer);
+    saveNotes.timer = setTimeout(saveNotes, 200);
+  });
+
+  function syncProgressUI() {
+    document.querySelectorAll('.owned-check').forEach(function (cb) {
+      var checked = !!state.owned[Number(cb.dataset.id)];
+      cb.checked = checked;
+      cb.closest('tr').classList.toggle('is-owned', checked);
+    });
+    document.querySelectorAll('.user-note-input').forEach(function (input) {
+      input.value = state.notes[Number(input.dataset.id)] || '';
+    });
+    updateProgress();
+    applyFilter();
+  }
 
   els.sections.addEventListener('click', function (event) {
     var toggle = event.target.closest('[data-toggle-section]');
@@ -388,13 +454,15 @@
     if (!window.confirm('确定清空本机的已获得记录吗？此操作不可撤销。')) return;
     state.owned = {};
     saveOwned();
-    document.querySelectorAll('.owned-check').forEach(function (cb) {
-      cb.checked = false;
-      cb.closest('tr').classList.remove('is-owned');
-    });
-    updateProgress();
-    applyFilter();
+    syncProgressUI();
     showToast('已清空勾选记录');
+  });
+  document.getElementById('resetNotesBtn').addEventListener('click', function () {
+    if (!window.confirm('确定清空本机所有「我的备注」吗？此操作不可撤销。')) return;
+    state.notes = {};
+    saveNotes();
+    syncProgressUI();
+    showToast('已清空我的备注');
   });
   els.toggleAllBtn.addEventListener('click', function () {
     var anyOpen = Array.prototype.some.call(els.sections.querySelectorAll('.section'), function (sec) {
@@ -464,6 +532,86 @@
 
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape') closeSidebar();
+  });
+
+  /* ---------- Import / export ---------- */
+  function exportData() {
+    var payload = {
+      format: 'jx3-lootbook',
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      owned: Object.keys(state.owned).map(Number).sort(function (a, b) { return a - b; }),
+      notes: state.notes
+    };
+    var text = JSON.stringify(payload, null, 2);
+    var blob = new Blob([text], { type: 'application/json;charset=utf-8' });
+    var url = null;
+    try { url = URL.createObjectURL(blob); } catch (e) { url = 'data:application/json;charset=utf-8,' + encodeURIComponent(text); }
+    var link = document.createElement('a');
+    link.href = url;
+    link.download = 'jx3-lootbook-progress-' + new Date().toISOString().slice(0, 10) + '.json';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    if (url && url.indexOf('blob:') === 0) {
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    }
+    showToast('已导出 ' + payload.owned.length + ' 条已获得 / ' + Object.keys(payload.notes).length + ' 条备注');
+  }
+
+  function parseImport(text) {
+    var data;
+    try { data = JSON.parse(text); } catch (e) { throw new Error('不是有效的 JSON 文件'); }
+    if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('文件内容格式不正确');
+    var owned = {};
+    var notes = {};
+    if (Array.isArray(data.owned)) {
+      data.owned.forEach(function (v) {
+        var n = typeof v === 'number' ? v : parseInt(v, 10);
+        if (!isNaN(n) && n > 0) owned[n] = true;
+      });
+    } else if (data.owned && typeof data.owned === 'object') {
+      Object.keys(data.owned).forEach(function (k) {
+        var n = parseInt(k, 10);
+        if (!isNaN(n) && n > 0 && data.owned[k]) owned[n] = true;
+      });
+    }
+    if (data.notes && typeof data.notes === 'object' && !Array.isArray(data.notes)) {
+      Object.keys(data.notes).forEach(function (k) {
+        var n = parseInt(k, 10);
+        if (!isNaN(n) && n > 0 && data.notes[k] != null) notes[n] = String(data.notes[k]);
+      });
+    }
+    if (!Object.keys(owned).length && !Object.keys(notes).length) throw new Error('文件中没有可导入的记录');
+    return { owned: owned, notes: notes };
+  }
+
+  els.exportBtn.addEventListener('click', exportData);
+  els.importBtn.addEventListener('click', function () { els.importFile.click(); });
+  els.importFile.addEventListener('change', function () {
+    var file = els.importFile.files && els.importFile.files[0];
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function () {
+      try {
+        var parsed = parseImport(String(reader.result));
+        if (!window.confirm('导入将覆盖本机现有的勾选与用户备注，确定继续吗？')) return;
+        state.owned = parsed.owned;
+        state.notes = parsed.notes;
+        saveOwned();
+        saveNotes();
+        syncProgressUI();
+        showToast('导入成功：' + Object.keys(parsed.owned).length + ' 条已获得 / ' + Object.keys(parsed.notes).length + ' 条备注');
+      } catch (e) {
+        showToast('导入失败：' + (e && e.message ? e.message : '文件格式错误'));
+      }
+      els.importFile.value = '';
+    };
+    reader.onerror = function () {
+      showToast('读取文件失败');
+      els.importFile.value = '';
+    };
+    reader.readAsText(file, 'utf-8');
   });
 
   /* ---------- Boot ---------- */

@@ -65,7 +65,13 @@
 
         <div class="sidebar-foot">
           <p class="hint" id="resultHint">显示全部条目</p>
+          <div class="data-actions">
+            <button class="text-btn" id="exportDataBtn" type="button">导出进度</button>
+            <button class="text-btn" id="importDataBtn" type="button">导入进度</button>
+            <input type="file" id="importFileInput" accept="application/json,.json" hidden>
+          </div>
           <button class="text-btn danger" id="resetOwnedBtn" type="button">清空已获得记录</button>
+          <button class="text-btn danger" id="resetNotesBtn" type="button">清空我的备注</button>
           <p class="source-note" id="sourceNote"></p>
         </div>
       </div>
@@ -87,7 +93,8 @@
         <button class="text-btn" id="resetFiltersBtn" type="button">清除筛选条件</button>
       </div>
       <footer class="footer">
-        <p>数据来源：<span id="sourceName"></span>（本地转换生成）· 进度仅保存在访问者本机，不会上传。</p>
+        <p>数据来源：<span id="sourceName"></span>（本地转换生成）· 进度与备注仅保存在访问者本机，不会上传。</p>
+        <p>致谢：<a href="https://weibo.com/u/5577562570" target="_blank" rel="noopener noreferrer">隐元蜜饯攻略组</a> · 本项目采用 <a href="LICENSE">MIT 开源协议</a></p>
       </footer>
     </main>
   </div>
