@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="剑网3 秘境特殊掉落挂件图鉴，支持搜索、筛选、折叠与已获得进度记录。">
+  <meta name="theme-color" content="#f7f6f2">
+  <title>秘境特殊掉落 · 剑网3挂件图鉴</title>
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">跳转到正文</a>
+
+  <header class="topbar" id="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" type="button" aria-label="打开目录" aria-expanded="false" aria-controls="sidebar">
+      <span class="hamburger"></span>
+    </button>
+    <div class="brand">
+      <h1>秘境特殊掉落</h1>
+      <span class="brand-sub">剑网3 · 挂件图鉴</span>
+    </div>
+    <div class="topbar-actions">
+      <div class="progress-pill" id="progressPill" title="已获得进度">
+        <span class="progress-fill" id="progressFill"></span>
+        <span class="progress-label" id="progressLabel">0 / 0</span>
+      </div>
+      <button class="icon-btn back-top" id="backTopBtn" type="button" aria-label="回到顶部" title="回到顶部">↑</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar" aria-label="目录与筛选">
+      <div class="sidebar-inner">
+        <div class="sidebar-head">
+          <h2>目录</h2>
+          <button class="text-btn" id="closeSidebarBtn" type="button" aria-label="关闭目录">关闭</button>
+        </div>
+
+        <div class="search-wrap">
+          <label class="sr-only" for="searchInput">搜索挂件、首领或秘境</label>
+          <input type="search" id="searchInput" placeholder="搜索挂件 / 首领 / 秘境" autocomplete="off">
+          <button class="clear-search" id="clearSearchBtn" type="button" aria-label="清空搜索" hidden>×</button>
+        </div>
+
+        <div class="filter-block">
+          <h3>快速筛选</h3>
+          <div class="chips" id="quickFilters">
+            <button class="chip is-active" type="button" data-filter="all">全部</button>
+            <button class="chip" type="button" data-filter="star">★ 特效</button>
+            <button class="chip" type="button" data-filter="variant">改款</button>
+            <button class="chip" type="button" data-filter="missing">未获得</button>
+          </div>
+        </div>
+
+        <div class="filter-block">
+          <h3>按部位</h3>
+          <div class="chips" id="partFilters"></div>
+        </div>
+
+        <div class="sidebar-head section-head">
+          <h3>版本目录</h3>
+          <button class="text-btn" id="toggleAllBtn" type="button">全部收起</button>
+        </div>
+        <nav class="toc" id="toc" aria-label="版本目录"></nav>
+
+        <div class="sidebar-foot">
+          <p class="hint" id="resultHint">显示全部条目</p>
+          <button class="text-btn danger" id="resetOwnedBtn" type="button">清空已获得记录</button>
+          <p class="source-note" id="sourceNote"></p>
+        </div>
+      </div>
+    </aside>
+    <div class="backdrop" id="backdrop" hidden></div>
+
+    <main class="content" id="main">
+      <div class="content-head">
+        <p class="lead" id="leadText"></p>
+        <div class="legend">
+          <span><span class="check-demo"></span> 勾选表示已获得，自动保存在本机</span>
+          <span><span class="star-demo">★</span> 特效挂件</span>
+          <span><span class="variant-demo">改款</span> 独立挂件条目</span>
+        </div>
+      </div>
+      <div id="sections"></div>
+      <div class="empty-state" id="emptyState" hidden>
+        <p>没有找到匹配的挂件</p>
+        <button class="text-btn" id="resetFiltersBtn" type="button">清除筛选条件</button>
+      </div>
+      <footer class="footer">
+        <p>数据来源：<span id="sourceName"></span>（本地转换生成）· 进度仅保存在访问者本机，不会上传。</p>
+      </footer>
+    </main>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="assets/js/data.js"></script>
+  <script src="assets/js/manual-data.js"></script>
+  <script src="assets/js/app.js"></script>
+</body>
+</html>

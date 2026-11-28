@@ -1,0 +1,10 @@
+# Python 编译缓存
+__pycache__/
+*.py[cod]
+
+# WorkBuddy 本地项目数据（记忆/会话缓存，不随仓库分发）
+.workbuddy/
+
+# 操作系统生成文件
+.DS_Store
+Thumbs.db
