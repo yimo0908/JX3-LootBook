@@ -42,9 +42,6 @@
     sourceNote: document.getElementById('sourceNote'),
     lead: document.getElementById('leadText'),
     toast: document.getElementById('toast'),
-    sidebar: document.getElementById('sidebar'),
-    backdrop: document.getElementById('backdrop'),
-    menuBtn: document.getElementById('menuBtn'),
     toggleAllBtn: document.getElementById('toggleAllBtn'),
     exportBtn: document.getElementById('exportDataBtn'),
     importBtn: document.getElementById('importDataBtn'),
@@ -697,7 +694,6 @@
   });
 
   /* ---------- Events: filters ---------- */
-  els.toc.addEventListener('click', closeSidebar);
   els.search.addEventListener('input', function () {
     state.query = els.search.value.trim();
     applyFilter();
@@ -775,22 +771,6 @@
     els.toggleAllBtn.textContent = allCollapsed ? '全部展开' : '全部收起';
   }
 
-  /* ---------- Mobile sidebar ---------- */
-  function openSidebar() {
-    els.sidebar.classList.add('open');
-    els.backdrop.hidden = false;
-    els.menuBtn.setAttribute('aria-expanded', 'true');
-  }
-  function closeSidebar() {
-    els.sidebar.classList.remove('open');
-    els.backdrop.hidden = true;
-    els.menuBtn.setAttribute('aria-expanded', 'false');
-  }
-  els.menuBtn.addEventListener('click', function () {
-    if (els.sidebar.classList.contains('open')) closeSidebar(); else openSidebar();
-  });
-  document.getElementById('closeSidebarBtn').addEventListener('click', closeSidebar);
-  els.backdrop.addEventListener('click', closeSidebar);
   document.getElementById('backTopBtn').addEventListener('click', function () {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   });
@@ -814,7 +794,6 @@
 
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape') {
-      closeSidebar();
       closeRoleMenu();
       if (!els.roleModal.hidden) closeRoleForm();
     }
