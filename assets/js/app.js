@@ -6,22 +6,27 @@
     return;
   }
 
-  var COOKIE_KEY = 'jx3loot_owned';
-  var STORE_KEY = 'jx3loot_owned';
-  var NOTE_COOKIE_KEY = 'jx3loot_notes';
-  var NOTE_STORE_KEY = 'jx3loot_notes';
+  var PROFILE_KEY = 'jx3loot_profiles';
+  var ACTIVE_COOKIE_KEY = 'jx3loot_active';
+  var LEGACY_OWNED_KEY = 'jx3loot_owned';
+  var LEGACY_NOTES_KEY = 'jx3loot_notes';
   var COOKIE_DAYS = 365;
-  var COOKIE_SAFE_LEN = 3500;
+
+  var SECTS = ['七秀', '万灵', '万花', '丐帮', '五毒', '凌雪', '刀宗', '唐门', '天策', '少林', '无相', '明教', '段氏', '纯阳', '苍云', '药宗', '蓬莱', '藏剑', '衍天', '长歌', '霸刀'];
+  var SERVERS = ['飞龙在天', '天鹅坪', '破阵子', '眉间雪', '山海相逢', '蝶恋花', '剑胆琴心', '斗转星移', '乾坤一掷', '九天', '长安城', '龙争虎斗', '唯我独尊', '梦江南', '绝代天骄', '幽月轮'];
 
   var state = {
-    owned: loadOwned(),
-    notes: loadNotes(),
+    profiles: null,
+    owned: {},
+    notes: {},
     query: '',
     quick: 'all',
     part: 'all',
     collapsedSections: new Set(),
     collapsedGroups: new Set(),
-    filtering: false
+    filtering: false,
+    editingRoleId: null,
+    formSect: ''
   };
 
   var els = {
@@ -43,7 +48,28 @@
     toggleAllBtn: document.getElementById('toggleAllBtn'),
     exportBtn: document.getElementById('exportDataBtn'),
     importBtn: document.getElementById('importDataBtn'),
-    importFile: document.getElementById('importFileInput')
+    importFile: document.getElementById('importFileInput'),
+    roleSwitcherBtn: document.getElementById('roleSwitcherBtn'),
+    roleMenu: document.getElementById('roleMenu'),
+    roleMenuList: document.getElementById('roleMenuList'),
+    topRoleIcon: document.getElementById('topRoleIcon'),
+    topRoleName: document.getElementById('topRoleName'),
+    topRoleServer: document.getElementById('topRoleServer'),
+    roleList: document.getElementById('roleList'),
+    addRoleBtn: document.getElementById('addRoleBtn'),
+    roleMenuAddBtn: document.getElementById('roleMenuAddBtn'),
+    roleModal: document.getElementById('roleModal'),
+    roleModalTitle: document.getElementById('roleModalTitle'),
+    roleForm: document.getElementById('roleForm'),
+    closeRoleModalBtn: document.getElementById('closeRoleModalBtn'),
+    cancelRoleBtn: document.getElementById('cancelRoleBtn'),
+    sectSelectBtn: document.getElementById('sectSelectBtn'),
+    sectSelectIcon: document.getElementById('sectSelectIcon'),
+    sectSelectLabel: document.getElementById('sectSelectLabel'),
+    sectSelectMenu: document.getElementById('sectSelectMenu'),
+    roleSect: document.getElementById('roleSect'),
+    roleName: document.getElementById('roleName'),
+    roleServer: document.getElementById('roleServer')
   };
 
   /* ---------- Utilities ---------- */
@@ -75,15 +101,16 @@
     showToast.timer = setTimeout(function () { els.toast.hidden = true; }, 1800);
   }
 
-  /* ---------- Local persistence: cookie + localStorage ---------- */
+  function sectIcon(sect) {
+    return 'assets/img/sects/' + encodeURIComponent(sect) + '.svg';
+  }
+
   function readCookie(key) {
     try {
       var parts = document.cookie.split(';');
       for (var i = 0; i < parts.length; i++) {
         var p = parts[i].trim();
-        if (p.indexOf(key + '=') === 0) {
-          return decodeURIComponent(p.slice(key.length + 1));
-        }
+        if (p.indexOf(key + '=') === 0) return decodeURIComponent(p.slice(key.length + 1));
       }
     } catch (e) { /* file:// or privacy mode */ }
     return null;
@@ -91,62 +118,127 @@
 
   function writeCookie(key, value) {
     try {
-      var encoded = encodeURIComponent(value);
-      if (encoded.length + key.length > COOKIE_SAFE_LEN) return false;
-      document.cookie = key + '=' + encoded + '; path=/; max-age=' + (COOKIE_DAYS * 86400) + '; SameSite=Lax';
-      return true;
-    } catch (e) { return false; }
+      document.cookie = key + '=' + encodeURIComponent(value) + '; path=/; max-age=' + (COOKIE_DAYS * 86400) + '; SameSite=Lax';
+    } catch (e) { /* ignore */ }
   }
 
-  function readPersisted(cookieKey, storeKey) {
-    var raw = readCookie(cookieKey);
-    if (raw === null || raw === undefined) {
-      try { raw = window.localStorage.getItem(storeKey); } catch (e) { raw = null; }
+  function readStore(key) {
+    try { return window.localStorage.getItem(key); } catch (e) { return null; }
+  }
+
+  function writeStore(key, value) {
+    try { window.localStorage.setItem(key, value); } catch (e) { /* ignore */ }
+  }
+
+  /* ---------- Profile normalization ---------- */
+  function normalizeOwned(raw) {
+    var out = {};
+    function add(v) {
+      var n = typeof v === 'number' ? v : parseInt(v, 10);
+      if (!isNaN(n) && n > 0) out[n] = true;
     }
-    return raw;
+    if (!raw) return out;
+    if (Array.isArray(raw)) raw.forEach(add);
+    else if (typeof raw === 'object') Object.keys(raw).forEach(function (k) { if (raw[k]) add(k); });
+    else if (typeof raw === 'string') raw.split(',').forEach(add);
+    return out;
   }
 
-  function writePersisted(cookieKey, storeKey, value) {
-    writeCookie(cookieKey, value);
-    try { window.localStorage.setItem(storeKey, value); } catch (e) { /* ignore */ }
-  }
-
-  function loadOwned() {
-    var raw = readPersisted(COOKIE_KEY, STORE_KEY);
-    var ids = {};
-    if (raw) {
-      raw.split(',').forEach(function (part) {
-        var n = parseInt(part, 10);
-        if (!isNaN(n) && n > 0) ids[n] = true;
+  function normalizeNotes(raw) {
+    var out = {};
+    if (!raw) return out;
+    var obj = raw;
+    if (typeof raw === 'string') {
+      try { obj = JSON.parse(raw); } catch (e) { return out; }
+    }
+    if (obj && typeof obj === 'object' && !Array.isArray(obj)) {
+      Object.keys(obj).forEach(function (k) {
+        var n = parseInt(k, 10);
+        if (!isNaN(n) && n > 0 && obj[k] != null) out[n] = String(obj[k]);
       });
     }
-    return ids;
+    return out;
   }
 
-  function saveOwned() {
-    var value = Object.keys(state.owned).map(Number).sort(function (a, b) { return a - b; }).join(',');
-    writePersisted(COOKIE_KEY, STORE_KEY, value);
+  function newRole(sect, name, server) {
+    return {
+      id: 'role-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7),
+      sect: sect || '',
+      name: name || '',
+      server: server || '',
+      owned: {},
+      notes: {}
+    };
   }
 
-  function loadNotes() {
-    var raw = readPersisted(NOTE_COOKIE_KEY, NOTE_STORE_KEY);
-    var notes = {};
+  function findRole(profiles, id) {
+    if (!profiles || !Array.isArray(profiles.roles)) return null;
+    for (var i = 0; i < profiles.roles.length; i++) {
+      if (profiles.roles[i].id === id) return profiles.roles[i];
+    }
+    return null;
+  }
+
+  function currentRole() {
+    return findRole(state.profiles, state.profiles.activeId) || state.profiles.roles[0];
+  }
+
+  function loadProfiles() {
+    var raw = readStore(PROFILE_KEY);
     if (raw) {
       try {
         var parsed = JSON.parse(raw);
-        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-          Object.keys(parsed).forEach(function (key) {
-            var n = parseInt(key, 10);
-            if (!isNaN(n) && n > 0 && parsed[key] != null) notes[n] = String(parsed[key]);
+        if (parsed && Array.isArray(parsed.roles) && parsed.roles.length) {
+          parsed.roles.forEach(function (role) {
+            role.owned = normalizeOwned(role.owned);
+            role.notes = normalizeNotes(role.notes);
+            role.sect = role.sect || '';
+            role.name = role.name || '';
+            role.server = role.server || '';
+            if (!role.id) role.id = newRole('', '', '').id;
           });
+          if (!findRole(parsed, parsed.activeId)) parsed.activeId = parsed.roles[0].id;
+          parsed.format = 'jx3-lootbook';
+          parsed.version = 2;
+          return parsed;
         }
-      } catch (e) { /* ignore corrupt data */ }
+      } catch (e) { /* fall through to migration */ }
     }
-    return notes;
+
+    /* Migrate legacy single-role data into a default role. */
+    var legacyOwned = readStore(LEGACY_OWNED_KEY);
+    var legacyNotes = readStore(LEGACY_NOTES_KEY);
+    if (legacyOwned === null) legacyOwned = readCookie(LEGACY_OWNED_KEY);
+    if (legacyNotes === null) legacyNotes = readCookie(LEGACY_NOTES_KEY);
+    var role = newRole('', '默认角色', '');
+    role.owned = normalizeOwned(legacyOwned);
+    role.notes = normalizeNotes(legacyNotes);
+    return { format: 'jx3-lootbook', version: 2, activeId: role.id, roles: [role] };
   }
 
-  function saveNotes() {
-    writePersisted(NOTE_COOKIE_KEY, NOTE_STORE_KEY, JSON.stringify(state.notes));
+  state.profiles = loadProfiles();
+  var bootRole = currentRole();
+  state.owned = bootRole.owned;
+  state.notes = bootRole.notes;
+
+  function saveProfiles() {
+    writeStore(PROFILE_KEY, JSON.stringify(state.profiles));
+    writeCookie(ACTIVE_COOKIE_KEY, state.profiles.activeId);
+  }
+
+  function saveOwned() { saveProfiles(); }
+  function saveNotes() { saveProfiles(); }
+
+  function activateRole(id) {
+    var role = findRole(state.profiles, id);
+    if (!role) return;
+    state.profiles.activeId = id;
+    state.owned = role.owned;
+    state.notes = role.notes;
+    saveProfiles();
+    renderRoleUI();
+    syncProgressUI();
+    closeRoleMenu();
   }
 
   /* ---------- Manual data source (file only) ---------- */
@@ -272,7 +364,7 @@
     els.partFilters.innerHTML = Object.keys(parts).map(function (p) {
       return '<button class="chip" type="button" data-part="' + escapeHtml(p) + '">' + escapeHtml(p) + '</button>';
     }).join('');
-    els.lead.textContent = '共 ' + totalCount() + ' 件挂件条目（含 ' + view.meta.counts.variants + ' 件改款）。勾选状态与我的备注保存在本机 cookie / localStorage，可导入导出。';
+    els.lead.textContent = '共 ' + totalCount() + ' 件挂件条目（含 ' + view.meta.counts.variants + ' 件改款）。勾选与我的备注按角色分别保存在本机，可导入导出。';
     els.sourceNote.textContent = '生成时间：' + view.meta.generated;
     updateProgress();
     restoreCollapse();
@@ -291,6 +383,112 @@
     var n = Object.keys(state.owned).length;
     els.progressLabel.textContent = n + ' / ' + totalCount();
     els.progressFill.style.width = (totalCount() ? (n / totalCount()) * 100 : 0) + '%';
+  }
+
+  /* ---------- Role UI ---------- */
+  function roleLabel(role) {
+    return (role.sect ? role.sect + '·' : '') + (role.name || '未命名角色');
+  }
+
+  function renderRoleUI() {
+    var active = currentRole();
+    els.topRoleName.textContent = roleLabel(active);
+    els.topRoleServer.textContent = active.server || '';
+    if (active.sect) {
+      els.topRoleIcon.src = sectIcon(active.sect);
+      els.topRoleIcon.alt = active.sect;
+      els.topRoleIcon.hidden = false;
+    } else {
+      els.topRoleIcon.hidden = true;
+      els.topRoleIcon.removeAttribute('src');
+    }
+
+    els.roleList.innerHTML = state.profiles.roles.map(function (role) {
+      var isActive = role.id === state.profiles.activeId;
+      var icon = role.sect
+        ? '<img src="' + sectIcon(role.sect) + '" alt="' + escapeHtml(role.sect) + '">'
+        : '<span class="role-icon-placeholder"></span>';
+      return '<div class="role-item' + (isActive ? ' is-active' : '') + '" data-role-id="' + escapeHtml(role.id) + '">' +
+        icon +
+        '<div class="ri-main" data-action="switch" title="切换到此角色">' +
+          '<div class="ri-name">' + escapeHtml(roleLabel(role)) + '</div>' +
+          '<div class="ri-sub">' + escapeHtml(role.server || '未设置区服') + '</div>' +
+        '</div>' +
+        '<button class="text-btn" type="button" data-action="edit" aria-label="编辑角色">编辑</button>' +
+        '<button class="text-btn danger" type="button" data-action="delete" aria-label="删除角色">删</button>' +
+      '</div>';
+    }).join('');
+
+    els.roleMenuList.innerHTML = state.profiles.roles.map(function (role) {
+      var isActive = role.id === state.profiles.activeId;
+      var icon = role.sect
+        ? '<img src="' + sectIcon(role.sect) + '" alt="' + escapeHtml(role.sect) + '">'
+        : '<span class="role-icon-placeholder"></span>';
+      return '<button type="button" class="role-menu-item' + (isActive ? ' is-current' : '') + '" data-menu-role="' + escapeHtml(role.id) + '">' +
+        icon +
+        '<span class="rm-name">' + escapeHtml(roleLabel(role)) + '</span>' +
+        '<span class="rm-server">' + escapeHtml(role.server || '') + '</span>' +
+      '</button>';
+    }).join('');
+  }
+
+  function closeRoleMenu() {
+    els.roleMenu.hidden = true;
+    els.roleSwitcherBtn.setAttribute('aria-expanded', 'false');
+  }
+
+  function setFormSect(sect) {
+    state.formSect = sect || '';
+    els.roleSect.value = state.formSect;
+    if (state.formSect) {
+      els.sectSelectIcon.src = sectIcon(state.formSect);
+      els.sectSelectIcon.alt = state.formSect;
+      els.sectSelectIcon.hidden = false;
+      els.sectSelectLabel.textContent = state.formSect;
+    } else {
+      els.sectSelectIcon.hidden = true;
+      els.sectSelectIcon.removeAttribute('src');
+      els.sectSelectLabel.textContent = '请选择门派';
+    }
+    els.sectSelectMenu.hidden = true;
+    els.sectSelectBtn.setAttribute('aria-expanded', 'false');
+  }
+
+  function openRoleForm(roleId) {
+    state.editingRoleId = roleId || null;
+    var role = roleId ? findRole(state.profiles, roleId) : null;
+    els.roleModalTitle.textContent = role ? '编辑角色' : '新增角色';
+    setFormSect(role ? role.sect : '');
+    els.roleName.value = role ? role.name : '';
+    els.roleServer.value = role ? role.server : '';
+    els.roleModal.hidden = false;
+  }
+
+  function closeRoleForm() {
+    els.roleModal.hidden = true;
+    state.editingRoleId = null;
+  }
+
+  function deleteRole(id) {
+    var roles = state.profiles.roles;
+    if (roles.length <= 1) {
+      showToast('至少需要保留一个角色');
+      return;
+    }
+    var target = findRole(state.profiles, id);
+    if (!target) return;
+    if (!window.confirm('确定删除角色「' + roleLabel(target) + '」及其勾选与备注吗？此操作不可撤销。')) return;
+    state.profiles.roles = roles.filter(function (r) { return r.id !== id; });
+    if (state.profiles.activeId === id) {
+      var next = state.profiles.roles[0];
+      state.profiles.activeId = next.id;
+      state.owned = next.owned;
+      state.notes = next.notes;
+    }
+    saveProfiles();
+    renderRoleUI();
+    syncProgressUI();
+    showToast('角色已删除');
   }
 
   /* ---------- Filtering ---------- */
@@ -412,6 +610,92 @@
     }
   });
 
+  /* ---------- Events: roles ---------- */
+  els.roleSwitcherBtn.addEventListener('click', function (event) {
+    event.stopPropagation();
+    var open = els.roleMenu.hidden;
+    els.roleMenu.hidden = !open;
+    els.roleSwitcherBtn.setAttribute('aria-expanded', String(open));
+  });
+  els.roleMenuList.addEventListener('click', function (event) {
+    var btn = event.target.closest('[data-menu-role]');
+    if (btn) activateRole(btn.dataset.menuRole);
+  });
+  els.roleMenuAddBtn.addEventListener('click', function () {
+    closeRoleMenu();
+    openRoleForm(null);
+  });
+  els.addRoleBtn.addEventListener('click', function () { openRoleForm(null); });
+  els.roleList.addEventListener('click', function (event) {
+    var btn = event.target.closest('[data-action]');
+    var item = event.target.closest('[data-role-id]');
+    if (!item) return;
+    var id = item.dataset.roleId;
+    if (!btn) { activateRole(id); return; }
+    var action = btn.dataset.action;
+    if (action === 'switch') activateRole(id);
+    else if (action === 'edit') openRoleForm(id);
+    else if (action === 'delete') deleteRole(id);
+  });
+  els.closeRoleModalBtn.addEventListener('click', closeRoleForm);
+  els.cancelRoleBtn.addEventListener('click', closeRoleForm);
+  els.roleModal.addEventListener('click', function (event) {
+    if (event.target === els.roleModal) closeRoleForm();
+  });
+
+  els.sectSelectBtn.addEventListener('click', function (event) {
+    event.stopPropagation();
+    var open = els.sectSelectMenu.hidden;
+    els.sectSelectMenu.hidden = !open;
+    els.sectSelectBtn.setAttribute('aria-expanded', String(open));
+  });
+  els.sectSelectMenu.innerHTML = SECTS.map(function (sect) {
+    return '<button type="button" class="sect-option" data-sect="' + escapeHtml(sect) + '">' +
+      '<img src="' + sectIcon(sect) + '" alt="' + escapeHtml(sect) + '">' +
+      '<span>' + escapeHtml(sect) + '</span></button>';
+  }).join('');
+  els.sectSelectMenu.addEventListener('click', function (event) {
+    var opt = event.target.closest('[data-sect]');
+    if (opt) setFormSect(opt.dataset.sect);
+  });
+  els.roleServer.innerHTML = SERVERS.map(function (server) {
+    return '<option value="' + escapeHtml(server) + '">' + escapeHtml(server) + '</option>';
+  }).join('');
+
+  els.roleForm.addEventListener('submit', function (event) {
+    event.preventDefault();
+    var sect = state.formSect;
+    var name = els.roleName.value.trim();
+    var server = els.roleServer.value;
+    if (!sect) { showToast('请选择门派'); return; }
+    if (!name) { showToast('请填写角色名'); return; }
+    if (!server) { showToast('请选择区服'); return; }
+    var isEdit = !!state.editingRoleId;
+    if (isEdit) {
+      var role = findRole(state.profiles, state.editingRoleId);
+      if (role) { role.sect = sect; role.name = name; role.server = server; }
+    } else {
+      var created = newRole(sect, name, server);
+      state.profiles.roles.push(created);
+      state.profiles.activeId = created.id;
+      state.owned = created.owned;
+      state.notes = created.notes;
+    }
+    saveProfiles();
+    renderRoleUI();
+    syncProgressUI();
+    closeRoleForm();
+    showToast(isEdit ? '角色已更新' : '角色已添加');
+  });
+
+  document.addEventListener('click', function (event) {
+    if (!event.target.closest('#roleSwitcher')) closeRoleMenu();
+    if (!event.target.closest('.sect-select')) {
+      els.sectSelectMenu.hidden = true;
+      els.sectSelectBtn.setAttribute('aria-expanded', 'false');
+    }
+  });
+
   /* ---------- Events: filters ---------- */
   els.toc.addEventListener('click', closeSidebar);
   els.search.addEventListener('input', function () {
@@ -449,18 +733,18 @@
     applyFilter();
   });
   document.getElementById('resetOwnedBtn').addEventListener('click', function () {
-    if (!window.confirm('确定清空本机的已获得记录吗？此操作不可撤销。')) return;
+    if (!window.confirm('确定清空当前角色的已获得记录吗？此操作不可撤销。')) return;
     state.owned = {};
     saveOwned();
     syncProgressUI();
-    showToast('已清空勾选记录');
+    showToast('已清空当前角色的勾选记录');
   });
   document.getElementById('resetNotesBtn').addEventListener('click', function () {
-    if (!window.confirm('确定清空本机所有「我的备注」吗？此操作不可撤销。')) return;
+    if (!window.confirm('确定清空当前角色的所有「我的备注」吗？此操作不可撤销。')) return;
     state.notes = {};
     saveNotes();
     syncProgressUI();
-    showToast('已清空我的备注');
+    showToast('已清空当前角色的备注');
   });
   els.toggleAllBtn.addEventListener('click', function () {
     var anyOpen = Array.prototype.some.call(els.sections.querySelectorAll('.section'), function (sec) {
@@ -529,17 +813,30 @@
   }
 
   document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape') closeSidebar();
+    if (e.key === 'Escape') {
+      closeSidebar();
+      closeRoleMenu();
+      if (!els.roleModal.hidden) closeRoleForm();
+    }
   });
 
   /* ---------- Import / export ---------- */
   function exportData() {
     var payload = {
       format: 'jx3-lootbook',
-      version: 1,
+      version: 2,
       exportedAt: new Date().toISOString(),
-      owned: Object.keys(state.owned).map(Number).sort(function (a, b) { return a - b; }),
-      notes: state.notes
+      activeId: state.profiles.activeId,
+      roles: state.profiles.roles.map(function (role) {
+        return {
+          id: role.id,
+          sect: role.sect || '',
+          name: role.name || '',
+          server: role.server || '',
+          owned: Object.keys(role.owned).map(Number).sort(function (a, b) { return a - b; }),
+          notes: role.notes
+        };
+      })
     };
     var text = JSON.stringify(payload, null, 2);
     var blob = new Blob([text], { type: 'application/json;charset=utf-8' });
@@ -554,34 +851,37 @@
     if (url && url.indexOf('blob:') === 0) {
       setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
     }
-    showToast('已导出 ' + payload.owned.length + ' 条已获得 / ' + Object.keys(payload.notes).length + ' 条备注');
+    showToast('已导出 ' + payload.roles.length + ' 个角色的数据');
   }
 
   function parseImport(text) {
     var data;
     try { data = JSON.parse(text); } catch (e) { throw new Error('不是有效的 JSON 文件'); }
     if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('文件内容格式不正确');
-    var owned = {};
-    var notes = {};
-    if (Array.isArray(data.owned)) {
-      data.owned.forEach(function (v) {
-        var n = typeof v === 'number' ? v : parseInt(v, 10);
-        if (!isNaN(n) && n > 0) owned[n] = true;
+    var roles = [];
+    if (Array.isArray(data.roles) && data.roles.length) {
+      data.roles.forEach(function (r, idx) {
+        var role = newRole(r.sect || '', r.name || ('角色' + (idx + 1)), r.server || '');
+        if (r.id) role.id = String(r.id);
+        role.owned = normalizeOwned(r.owned);
+        role.notes = normalizeNotes(r.notes);
+        roles.push(role);
       });
-    } else if (data.owned && typeof data.owned === 'object') {
-      Object.keys(data.owned).forEach(function (k) {
-        var n = parseInt(k, 10);
-        if (!isNaN(n) && n > 0 && data.owned[k]) owned[n] = true;
-      });
+    } else if (data.owned !== undefined || data.notes !== undefined) {
+      var legacy = newRole('', '默认角色', '');
+      legacy.owned = normalizeOwned(data.owned);
+      legacy.notes = normalizeNotes(data.notes);
+      roles.push(legacy);
+    } else {
+      throw new Error('文件中没有可导入的记录');
     }
-    if (data.notes && typeof data.notes === 'object' && !Array.isArray(data.notes)) {
-      Object.keys(data.notes).forEach(function (k) {
-        var n = parseInt(k, 10);
-        if (!isNaN(n) && n > 0 && data.notes[k] != null) notes[n] = String(data.notes[k]);
-      });
-    }
-    if (!Object.keys(owned).length && !Object.keys(notes).length) throw new Error('文件中没有可导入的记录');
-    return { owned: owned, notes: notes };
+    var seen = {};
+    roles.forEach(function (role) {
+      while (seen[role.id]) role.id = newRole('', '', '').id;
+      seen[role.id] = true;
+    });
+    var activeId = data.activeId && seen[data.activeId] ? data.activeId : roles[0].id;
+    return { format: 'jx3-lootbook', version: 2, activeId: activeId, roles: roles };
   }
 
   els.exportBtn.addEventListener('click', exportData);
@@ -593,13 +893,15 @@
     reader.onload = function () {
       try {
         var parsed = parseImport(String(reader.result));
-        if (!window.confirm('导入将覆盖本机现有的勾选与用户备注，确定继续吗？')) return;
-        state.owned = parsed.owned;
-        state.notes = parsed.notes;
-        saveOwned();
-        saveNotes();
+        if (!window.confirm('导入将覆盖本机所有角色的勾选与备注，确定继续吗？')) return;
+        state.profiles = parsed;
+        var role = currentRole();
+        state.owned = role.owned;
+        state.notes = role.notes;
+        saveProfiles();
+        renderRoleUI();
         syncProgressUI();
-        showToast('导入成功：' + Object.keys(parsed.owned).length + ' 条已获得 / ' + Object.keys(parsed.notes).length + ' 条备注');
+        showToast('导入成功：' + parsed.roles.length + ' 个角色');
       } catch (e) {
         showToast('导入失败：' + (e && e.message ? e.message : '文件格式错误'));
       }
@@ -613,7 +915,9 @@
   });
 
   /* ---------- Boot ---------- */
+  saveProfiles();
   render();
+  renderRoleUI();
   applyFilter();
   updateToggleAllLabel();
 })();

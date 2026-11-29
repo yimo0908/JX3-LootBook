@@ -20,6 +20,18 @@
       <span class="brand-sub">剑网3 · 挂件图鉴</span>
     </div>
     <div class="topbar-actions">
+      <div class="role-switcher" id="roleSwitcher">
+        <button class="role-switcher-btn" id="roleSwitcherBtn" type="button" aria-expanded="false" aria-label="切换角色">
+          <img class="role-icon" id="topRoleIcon" alt="" hidden>
+          <span class="role-name" id="topRoleName">未选择角色</span>
+          <span class="role-server" id="topRoleServer"></span>
+          <span class="chev">⌄</span>
+        </button>
+        <div class="role-menu" id="roleMenu" hidden>
+          <div id="roleMenuList"></div>
+          <button class="text-btn role-menu-add" id="roleMenuAddBtn" type="button">+ 新增角色</button>
+        </div>
+      </div>
       <div class="progress-pill" id="progressPill" title="已获得进度">
         <span class="progress-fill" id="progressFill"></span>
         <span class="progress-label" id="progressLabel">0 / 0</span>
@@ -34,6 +46,14 @@
         <div class="sidebar-head">
           <h2>目录</h2>
           <button class="text-btn" id="closeSidebarBtn" type="button" aria-label="关闭目录">关闭</button>
+        </div>
+
+        <div class="filter-block role-block">
+          <div class="sidebar-head">
+            <h3>角色管理</h3>
+            <button class="text-btn" id="addRoleBtn" type="button">+ 新增角色</button>
+          </div>
+          <div class="role-list" id="roleList"></div>
         </div>
 
         <div class="search-wrap">
@@ -97,6 +117,38 @@
         <p>致谢：<a href="https://weibo.com/u/5577562570" target="_blank" rel="noopener noreferrer">隐元蜜饯攻略组</a> · 本项目采用 <a href="LICENSE">MIT 开源协议</a></p>
       </footer>
     </main>
+  </div>
+
+  <div class="modal" id="roleModal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="roleModalTitle">
+      <div class="modal-head">
+        <h2 id="roleModalTitle">新增角色</h2>
+        <button class="icon-btn" id="closeRoleModalBtn" type="button" aria-label="关闭">×</button>
+      </div>
+      <form id="roleForm" class="role-form">
+        <label>门派
+          <div class="sect-select">
+            <button class="sect-select-btn" id="sectSelectBtn" type="button" aria-expanded="false">
+              <img id="sectSelectIcon" alt="" hidden>
+              <span id="sectSelectLabel">请选择门派</span>
+              <span class="chev">⌄</span>
+            </button>
+            <div class="sect-select-menu" id="sectSelectMenu" hidden></div>
+            <input type="hidden" id="roleSect" value="">
+          </div>
+        </label>
+        <label>角色名
+          <input id="roleName" type="text" maxlength="30" autocomplete="off" placeholder="如：奶秀号">
+        </label>
+        <label>区服
+          <select id="roleServer"></select>
+        </label>
+        <div class="modal-foot">
+          <button class="text-btn" id="cancelRoleBtn" type="button">取消</button>
+          <button class="primary-btn" type="submit">保存</button>
+        </div>
+      </form>
+    </div>
   </div>
 
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
