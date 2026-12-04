@@ -14,6 +14,7 @@
 │       ├── manual-data.js      手动新增数据源（默认空）
 │       └── app.js              渲染与交互逻辑
 ├── tools/
+│   ├── data_format.py          data.js 统一格式化工具（每条掉落一行）
 │   ├── build_data.py           历史脚本：从原表生成初始数据
 │   └── apply_patches.py        历史脚本：一次性内容修正
 ├── .nojekyll
@@ -54,7 +55,7 @@ window.MANUAL_LOOT_DATA = [
 | `item.part` / `item.boss` / `item.note` | 内层 | 部位、首领、备注，可留空 |
 | `item.star` / `item.variant` | 内层 | 是否特效挂件、是否改款 |
 
-改完提交到仓库即可，所有访问者刷新后都能看到。若要修改已有条目的内容，直接编辑 `assets/js/data.js` 中对应条目。
+改完提交到仓库即可，所有访问者刷新后都能看到。若要修改已有条目的内容，直接编辑 `assets/js/data.js` 中对应条目——文件按「版本 → 副本 → 每条掉落一行」排版，字段含义见文件头注释。手动改动后可执行 `python tools/data_format.py` 统一排版（只调格式、不改数据），并用 `node --check assets/js/data.js` 校验语法。
 
 ## 功能
 
