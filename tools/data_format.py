@@ -15,7 +15,7 @@ import json
 HEADER = """/*
  * 秘境特殊掉落 · 权威数据源（手动维护）
  * 层级：sections（版本）→ groups（副本）→ items（特殊掉落），每个 item 占一行。
- * 字段：id 唯一编号 / name 名称 / star 特效挂件 / variant 改款 / note 备注 / boss 首领 / part 部位
+ * 字段：id 唯一编号 / mergedId 合表ID（来源_来源表ID，如 8_110）/ iconId 魔盒图标ID / name 名称 / star 特效挂件 / variant 改款 / note 备注 / boss 首领 / part 部位
  * 注意：id 被本机勾选与备注引用，删除或改动会导致历史进度错位；新增请用不重复的 id。
  * 改完可执行 `node --check assets/js/data.js` 校验语法。详见 README.md。
  */

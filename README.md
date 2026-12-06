@@ -11,17 +11,16 @@
 │   ├── css/style.css           页面样式
 │   └── js/
 │       ├── data.js             主数据源（367 条，已含全部内容修正）
+│       ├── item-lookup.js      合表ID / 图标索引（自动生成）
 │       ├── manual-data.js      手动新增数据源（默认空）
 │       └── app.js              渲染与交互逻辑
 ├── tools/
 │   ├── data_format.py          data.js 统一格式化工具（每条掉落一行）
-│   ├── build_data.py           历史脚本：从原表生成初始数据
-│   └── apply_patches.py        历史脚本：一次性内容修正
+│   └── prepare_new_items.py    新增物品查ID并刷新索引
 ├── .nojekyll
 ├── .gitignore
 ├── LICENSE                     MIT 开源协议
-├── README.md
-└── 秘境特殊掉落.xlsx           原始表格（仅作存档参考）
+└── README.md
 ```
 
 ## 日常维护：只改项目文件，不依赖原表
@@ -36,6 +35,7 @@ window.MANUAL_LOOT_DATA = [
     "id": 90001,
     "version": "丝路风语",
     "group": "英雄不染窟",
+    "mergedId": "8_110",
     "item": {
       "name": "新挂件", "part": "腰部", "boss": "雨轻红",
       "note": "备注", "star": true, "variant": false
@@ -49,11 +49,16 @@ window.MANUAL_LOOT_DATA = [
 | 字段 | 位置 | 说明 |
 |---|---|---|
 | `id` | 外层 | 唯一数字，建议 90000 以上，且不要与已有条目重复 |
+| `mergedId` | 外层 | JX3Box 合表 ID（形如 `8_110`，来源_来源表 ID）；留空时自动查询，冲突时页面提示手动填写 |
 | `version` | 外层 | 版本名；已有版本会归入该章节，新版本会自动建章节 |
 | `group` | 外层 | 副本名；已有副本会归入该组，新副本会自动建组 |
 | `item.name` | 内层 | 特殊掉落名称 |
 | `item.part` / `item.boss` / `item.note` | 内层 | 部位、首领、备注，可留空 |
 | `item.star` / `item.variant` | 内层 | 是否特效挂件、是否改款 |
+
+新增后建议执行 `python tools/prepare_new_items.py`：它会调用 JX3Box 接口自动补全 `mergedId` / `iconId` 并刷新 `assets/js/item-lookup.js`；同名多条时打印冲突候选，可在文件里填写，或打开页面点名称前的「填写合表ID」按钮手动选择。
+
+合表 ID 相同的条目视为同一件物品：勾选或取消任一条时，所有副本中的同 ID 条目会同步变化；图标从魔盒物品页对应的 `iconId` 渲染，点击图标可打开 `https://www.jx3box.com/item/view/{mergedId}`。
 
 改完提交到仓库即可，所有访问者刷新后都能看到。若要修改已有条目的内容，直接编辑 `assets/js/data.js` 中对应条目——文件按「版本 → 副本 → 每条掉落一行」排版，字段含义见文件头注释。手动改动后可执行 `python tools/data_format.py` 统一排版（只调格式、不改数据），并用 `node --check assets/js/data.js` 校验语法。
 

@@ -10,6 +10,7 @@
   var ACTIVE_COOKIE_KEY = 'jx3loot_active';
   var LEGACY_OWNED_KEY = 'jx3loot_owned';
   var LEGACY_NOTES_KEY = 'jx3loot_notes';
+  var OVERRIDE_KEY = 'jx3loot_merged_overrides';
   var COOKIE_DAYS = 365;
 
   var SECTS = ['七秀', '万灵', '万花', '丐帮', '五毒', '凌雪', '刀宗', '唐门', '天策', '少林', '无相', '明教', '段氏', '纯阳', '苍云', '药宗', '蓬莱', '藏剑', '衍天', '长歌', '霸刀'];
@@ -26,7 +27,10 @@
     collapsedGroups: new Set(),
     filtering: false,
     editingRoleId: null,
-    formSect: ''
+    formSect: '',
+    mergedOverrides: {},
+    pendingMergedId: null,
+    mergedGroups: {}
   };
 
   var els = {
@@ -66,7 +70,15 @@
     sectSelectMenu: document.getElementById('sectSelectMenu'),
     roleSect: document.getElementById('roleSect'),
     roleName: document.getElementById('roleName'),
-    roleServer: document.getElementById('roleServer')
+    roleServer: document.getElementById('roleServer'),
+    mergedModal: document.getElementById('mergedIdModal'),
+    mergedModalTitle: document.getElementById('mergedIdModalTitle'),
+    mergedForm: document.getElementById('mergedIdForm'),
+    mergedName: document.getElementById('mergedIdName'),
+    mergedCandidates: document.getElementById('mergedIdCandidates'),
+    mergedInput: document.getElementById('mergedIdInput'),
+    closeMergedBtn: document.getElementById('closeMergedIdModalBtn'),
+    cancelMergedBtn: document.getElementById('cancelMergedIdBtn')
   };
 
   /* ---------- Utilities ---------- */
@@ -125,6 +137,66 @@
 
   function writeStore(key, value) {
     try { window.localStorage.setItem(key, value); } catch (e) { /* ignore */ }
+  }
+
+  /* ---------- Merged ID helpers ---------- */
+  function loadMergedOverrides() {
+    var raw = readStore(OVERRIDE_KEY);
+    if (!raw) return {};
+    try {
+      var obj = JSON.parse(raw);
+      return obj && typeof obj === 'object' && !Array.isArray(obj) ? obj : {};
+    } catch (e) { return {}; }
+  }
+
+  function saveMergedOverrides() {
+    writeStore(OVERRIDE_KEY, JSON.stringify(state.mergedOverrides));
+  }
+
+  function isMergedId(value) {
+    return /^\d+_\d+$/.test(String(value || ''));
+  }
+
+  function lookupCandidates(name) {
+    var lookup = window.ITEM_LOOKUP;
+    var found = lookup && lookup.items && lookup.items[name];
+    if (!found || !found.length) return [];
+    var seen = {};
+    return found.filter(function (c) {
+      if (!c.mergedId || seen[c.mergedId]) return false;
+      seen[c.mergedId] = true;
+      return true;
+    });
+  }
+
+  function iconForMergedId(id) {
+    var lookup = window.ITEM_LOOKUP;
+    return lookup && lookup.icons ? lookup.icons[id] : null;
+  }
+
+  function applyMergedId(item) {
+    var override = state.mergedOverrides[item.id];
+    if (isMergedId(override)) {
+      item.mergedId = override;
+      item.mergedSource = 'manual';
+    } else if (!isMergedId(item.mergedId)) {
+      var candidates = lookupCandidates(item.name);
+      if (candidates.length === 1) {
+        item.mergedId = candidates[0].mergedId;
+        item.mergedSource = 'auto';
+      } else if (candidates.length > 1) {
+        item.mergedId = '';
+        item.idCandidates = candidates;
+        item.mergedSource = 'conflict';
+      } else {
+        item.mergedId = '';
+        item.idCandidates = [];
+        item.mergedSource = 'unknown';
+      }
+    }
+    if (isMergedId(item.mergedId) && !item.iconId) {
+      item.iconId = iconForMergedId(item.mergedId);
+    }
   }
 
   /* ---------- Profile normalization ---------- */
@@ -214,6 +286,7 @@
   }
 
   state.profiles = loadProfiles();
+  state.mergedOverrides = loadMergedOverrides();
   var bootRole = currentRole();
   state.owned = bootRole.owned;
   state.notes = bootRole.notes;
@@ -232,6 +305,7 @@
     state.profiles.activeId = id;
     state.owned = role.owned;
     state.notes = role.notes;
+    expandOwnedGroups();
     saveProfiles();
     renderRoleUI();
     syncProgressUI();
@@ -265,10 +339,18 @@
         section.groups.push(group);
       }
       var item = Object.assign({}, entry.item || {}, { id: Number(entry.id), manual: true });
+      if (isMergedId(entry.mergedId)) item.mergedId = entry.mergedId;
+      if (!item.iconId && entry.iconId) item.iconId = entry.iconId;
+      applyMergedId(item);
       group.items.push(item);
     });
     var all = [];
-    view.sections.forEach(function (s) { s.groups.forEach(function (g) { all = all.concat(g.items); }); });
+    view.sections.forEach(function (s) {
+      s.groups.forEach(function (g) {
+        g.items.forEach(applyMergedId);
+        all = all.concat(g.items);
+      });
+    });
     view.meta.counts.items = all.length;
     view.meta.counts.variants = all.filter(function (i) { return i.variant; }).length;
     view.meta.counts.starred = all.filter(function (i) { return i.star; }).length;
@@ -283,20 +365,62 @@
   function totalCount() { return view.meta.counts.items; }
   function buildIndex() {
     itemIndex = {};
+    state.mergedGroups = {};
     view.sections.forEach(function (s) {
       s.groups.forEach(function (g) {
-        g.items.forEach(function (item) { itemIndex[item.id] = { item: item, group: g.title, section: s.title }; });
+        g.items.forEach(function (item) {
+          itemIndex[item.id] = { item: item, group: g.title, section: s.title };
+          var key = isMergedId(item.mergedId) ? item.mergedId : 'id:' + item.id;
+          if (!state.mergedGroups[key]) state.mergedGroups[key] = [];
+          state.mergedGroups[key].push(item.id);
+        });
       });
     });
   }
   function findItem(id) { return itemIndex[id] ? itemIndex[id].item : null; }
 
+  function ownedIdsFor(item) {
+    if (!item) return [];
+    var key = isMergedId(item.mergedId) ? item.mergedId : 'id:' + item.id;
+    return (state.mergedGroups[key] || [item.id]).slice();
+  }
+
+  function expandOwnedGroups() {
+    var expanded = {};
+    Object.keys(state.owned).forEach(function (key) {
+      var id = Number(key);
+      if (!state.owned[key] || !itemIndex[id]) return;
+      ownedIdsFor(itemIndex[id].item).forEach(function (related) { expanded[related] = true; });
+    });
+    state.owned = expanded;
+    var role = currentRole();
+    if (role) role.owned = expanded;
+  }
+
   /* ---------- Rendering ---------- */
+  function itemIconHtml(item) {
+    if (item.iconId) {
+      return '<a class="item-icon-link" href="https://www.jx3box.com/item/view/' + encodeURIComponent(item.mergedId) +
+        '" target="_blank" rel="noopener noreferrer" title="在剑网3魔盒查看">' +
+        '<img class="item-icon" src="https://icon.jx3box.com/icon/' + encodeURIComponent(item.iconId) +
+        '.png" alt="" loading="lazy" onerror="this.classList.add(\'is-broken\');this.parentNode.classList.add(\'is-broken\')"></a>';
+    }
+    if (item.mergedSource === 'conflict' || item.mergedSource === 'unknown') {
+      return '<button type="button" class="item-icon-missing" data-action="fill-merged" data-id="' + item.id +
+        '" title="点击填写合表ID">?</button>';
+    }
+    return '<span class="item-icon-placeholder" title="暂无物品图标"></span>';
+  }
+
   function itemNameHtml(item) {
-    var html = highlight(item.name, state.query);
+    var html = itemIconHtml(item) + highlight(item.name, state.query);
     if (item.star) html += ' <span class="star" title="特效挂件">★</span>';
     if (item.variant) html += ' <span class="badge variant">改款</span>';
     if (item.manual) html += ' <span class="badge manual">手动</span>';
+    if (item.mergedSource === 'conflict' || item.mergedSource === 'unknown') {
+      html += ' <button type="button" class="badge needs-id" data-action="fill-merged" data-id="' + item.id +
+        '">填写合表ID</button>';
+    }
     return html;
   }
 
@@ -377,9 +501,13 @@
   }
 
   function updateProgress() {
-    var n = Object.keys(state.owned).length;
-    els.progressLabel.textContent = n + ' / ' + totalCount();
-    els.progressFill.style.width = (totalCount() ? (n / totalCount()) * 100 : 0) + '%';
+    var total = Object.keys(state.mergedGroups).length || totalCount();
+    var owned = 0;
+    Object.keys(state.mergedGroups).forEach(function (key) {
+      if (state.mergedGroups[key].some(function (id) { return state.owned[id]; })) owned++;
+    });
+    els.progressLabel.textContent = owned + ' / ' + total;
+    els.progressFill.style.width = (total ? (owned / total) * 100 : 0) + '%';
   }
 
   /* ---------- Role UI ---------- */
@@ -482,6 +610,7 @@
       state.owned = next.owned;
       state.notes = next.notes;
     }
+    expandOwnedGroups();
     saveProfiles();
     renderRoleUI();
     syncProgressUI();
@@ -549,9 +678,17 @@
     var cb = event.target;
     if (!cb.classList.contains('owned-check')) return;
     var id = Number(cb.dataset.id);
-    if (cb.checked) state.owned[id] = true;
-    else delete state.owned[id];
-    cb.closest('tr').classList.toggle('is-owned', cb.checked);
+    var related = ownedIdsFor(findItem(id));
+    related.forEach(function (relatedId) {
+      if (cb.checked) state.owned[relatedId] = true;
+      else delete state.owned[relatedId];
+    });
+    related.forEach(function (relatedId) {
+      var row = els.sections.querySelector('.item-row[data-id="' + relatedId + '"]');
+      var check = els.sections.querySelector('.owned-check[data-id="' + relatedId + '"]');
+      if (row) row.classList.toggle('is-owned', cb.checked);
+      if (check) check.checked = cb.checked;
+    });
     saveOwned();
     updateProgress();
     if (state.quick === 'missing') applyFilter();
@@ -582,6 +719,11 @@
   }
 
   els.sections.addEventListener('click', function (event) {
+    var fill = event.target.closest('[data-action="fill-merged"]');
+    if (fill) {
+      openMergedForm(Number(fill.dataset.id));
+      return;
+    }
     var toggle = event.target.closest('[data-toggle-section]');
     if (toggle) {
       var secId = toggle.dataset.toggleSection;
@@ -605,6 +747,69 @@
       else state.collapsedGroups.delete(id);
       updateToggleAllLabel();
     }
+  });
+
+  /* ---------- Events: merged ID ---------- */
+  function closeMergedForm() {
+    els.mergedModal.hidden = true;
+    state.pendingMergedId = null;
+  }
+
+  function openMergedForm(id) {
+    var item = findItem(id);
+    if (!item) return;
+    state.pendingMergedId = id;
+    els.mergedName.textContent = item.name;
+    var candidates = item.idCandidates || [];
+    if (candidates.length) {
+      els.mergedCandidates.innerHTML = candidates.map(function (c) {
+        var icon = iconForMergedId(c.mergedId);
+        return '<button type="button" class="merged-candidate" data-merged="' + escapeHtml(c.mergedId) + '">' +
+          (icon ? '<img src="https://icon.jx3box.com/icon/' + encodeURIComponent(icon) + '.png" alt="">' : '<span class="item-icon-placeholder"></span>') +
+          '<span>' + escapeHtml(c.mergedId) + ' · ' + escapeHtml(c.source || 'item') + ' · ' + escapeHtml(String(c.uiId || '')) + '</span></button>';
+      }).join('');
+    } else {
+      els.mergedCandidates.innerHTML = '<p class="merged-id-hint">接口未找到同名物品，请手动填写合表ID（形如 8_110）。</p>';
+    }
+    els.mergedInput.value = '';
+    els.mergedModal.hidden = false;
+    els.mergedInput.focus();
+  }
+
+  els.mergedCandidates.addEventListener('click', function (event) {
+    var btn = event.target.closest('[data-merged]');
+    if (btn) {
+      els.mergedInput.value = btn.dataset.merged;
+      els.mergedInput.focus();
+    }
+  });
+
+  els.mergedForm.addEventListener('submit', function (event) {
+    event.preventDefault();
+    var id = state.pendingMergedId;
+    var item = findItem(id);
+    var value = els.mergedInput.value.trim();
+    if (!item) return;
+    if (!isMergedId(value)) { showToast('合表ID格式应为「数字_数字」'); return; }
+    state.mergedOverrides[id] = value;
+    saveMergedOverrides();
+    item.mergedId = value;
+    item.mergedSource = 'manual';
+    item.iconId = iconForMergedId(value);
+    delete item.idCandidates;
+    closeMergedForm();
+    render();
+    buildIndex();
+    expandOwnedGroups();
+    saveOwned();
+    applyFilter();
+    showToast('合表ID已保存，同物品勾选已同步');
+  });
+
+  els.closeMergedBtn.addEventListener('click', closeMergedForm);
+  els.cancelMergedBtn.addEventListener('click', closeMergedForm);
+  els.mergedModal.addEventListener('click', function (event) {
+    if (event.target === els.mergedModal) closeMergedForm();
   });
 
   /* ---------- Events: roles ---------- */
@@ -678,6 +883,7 @@
       state.owned = created.owned;
       state.notes = created.notes;
     }
+    expandOwnedGroups();
     saveProfiles();
     renderRoleUI();
     syncProgressUI();
@@ -796,6 +1002,7 @@
     if (e.key === 'Escape') {
       closeRoleMenu();
       if (!els.roleModal.hidden) closeRoleForm();
+      if (!els.mergedModal.hidden) closeMergedForm();
     }
   });
 
@@ -877,6 +1084,7 @@
         var role = currentRole();
         state.owned = role.owned;
         state.notes = role.notes;
+        expandOwnedGroups();
         saveProfiles();
         renderRoleUI();
         syncProgressUI();
@@ -894,6 +1102,8 @@
   });
 
   /* ---------- Boot ---------- */
+  buildIndex();
+  expandOwnedGroups();
   saveProfiles();
   render();
   renderRoleUI();

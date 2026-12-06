@@ -145,9 +145,30 @@
     </div>
   </div>
 
+  <div class="modal" id="mergedIdModal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="mergedIdModalTitle">
+      <div class="modal-head">
+        <h2 id="mergedIdModalTitle">填写合表ID</h2>
+        <button class="icon-btn" id="closeMergedIdModalBtn" type="button" aria-label="关闭">×</button>
+      </div>
+      <form id="mergedIdForm" class="role-form">
+        <p class="merged-id-name" id="mergedIdName"></p>
+        <div class="merged-candidates" id="mergedIdCandidates"></div>
+        <label>合表ID
+          <input id="mergedIdInput" type="text" maxlength="20" autocomplete="off" placeholder="如 8_110" pattern="[0-9]+_[0-9]+">
+        </label>
+        <div class="modal-foot">
+          <button class="text-btn" id="cancelMergedIdBtn" type="button">取消</button>
+          <button class="primary-btn" type="submit">保存</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
   <script src="assets/js/data.js"></script>
+  <script src="assets/js/item-lookup.js"></script>
   <script src="assets/js/manual-data.js"></script>
   <script src="assets/js/app.js"></script>
 </body>
