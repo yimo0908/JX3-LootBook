@@ -515,9 +515,13 @@
     return (role.sect ? role.sect + '·' : '') + (role.name || '未命名角色');
   }
 
+  function roleDisplayName(role) {
+    return role.name || '未命名角色';
+  }
+
   function renderRoleUI() {
     var active = currentRole();
-    els.topRoleName.textContent = roleLabel(active);
+    els.topRoleName.textContent = roleDisplayName(active);
     els.topRoleServer.textContent = active.server || '';
     if (active.sect) {
       els.topRoleIcon.src = sectIcon(active.sect);
@@ -535,8 +539,8 @@
         : '<span class="role-icon-placeholder"></span>';
       return '<div class="role-item' + (isActive ? ' is-active' : '') + '" data-role-id="' + escapeHtml(role.id) + '">' +
         icon +
-        '<div class="ri-main" data-action="switch" title="切换到此角色">' +
-          '<div class="ri-name">' + escapeHtml(roleLabel(role)) + '</div>' +
+        '<div class="ri-main" data-action="switch" title="切换到此角色：' + escapeHtml(roleLabel(role)) + '">' +
+          '<div class="ri-name">' + escapeHtml(roleDisplayName(role)) + '</div>' +
           '<div class="ri-sub">' + escapeHtml(role.server || '未设置区服') + '</div>' +
         '</div>' +
         '<button class="text-btn" type="button" data-action="edit" aria-label="编辑角色">编辑</button>' +
@@ -549,9 +553,9 @@
       var icon = role.sect
         ? '<img src="' + sectIcon(role.sect) + '" alt="' + escapeHtml(role.sect) + '">'
         : '<span class="role-icon-placeholder"></span>';
-      return '<button type="button" class="role-menu-item' + (isActive ? ' is-current' : '') + '" data-menu-role="' + escapeHtml(role.id) + '">' +
+      return '<button type="button" class="role-menu-item' + (isActive ? ' is-current' : '') + '" data-menu-role="' + escapeHtml(role.id) + '" title="' + escapeHtml(roleLabel(role)) + '">' +
         icon +
-        '<span class="rm-name">' + escapeHtml(roleLabel(role)) + '</span>' +
+        '<span class="rm-name">' + escapeHtml(roleDisplayName(role)) + '</span>' +
         '<span class="rm-server">' + escapeHtml(role.server || '') + '</span>' +
       '</button>';
     }).join('');
