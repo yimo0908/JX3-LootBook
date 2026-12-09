@@ -1,6 +1,20 @@
 # 秘境特殊掉落 · 静态图鉴
 
-纯静态交互网页，可直接托管在 GitHub Pages，无需后端、无需构建步骤。
+纯静态交互网页，可直接托管在 GitHub/ Cloudflare Pages，无需后端、无需构建步骤。
+
+<p align="center">
+  <a href="https://yimo0908.github.io/JX3-LootBook/">
+    <img src="https://img.shields.io/badge/GitHub_Pages-在线访问-181717?style=for-the-badge&logo=github&logoColor=white" alt="GitHub Pages">
+  </a>
+  &nbsp;&nbsp;
+  <a href="https://jx3-lootbook.pages.dev/">
+    <img src="https://img.shields.io/badge/Cloudflare_Pages-在线访问-F38020?style=for-the-badge&logo=cloudflare&logoColor=white" alt="Cloudflare Pages">
+  </a>
+</p>
+
+<p align="center">
+  <sub>💡 <b>数据说明</b>：两个线路的本地数据相互独立。切换线路访问时，请使用站内的「导出/导入」功能手动同步数据。</sub>
+</p>
 
 ## 文件结构
 
