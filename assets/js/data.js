@@ -1,7 +1,8 @@
 /*
  * 秘境特殊掉落 · 权威数据源（手动维护）
  * 层级：sections（版本）→ groups（副本）→ items（特殊掉落），每个 item 占一行。
- * 字段：id 唯一编号 / mergedId 合表ID（来源_来源表ID，如 8_110）/ name 名称 / star 特效挂件 / variant 改款 / note 备注 / boss 首领 / part 部位
+ * group 字段：id 唯一编号 / title 副本名 / mode 人工判定："raid" 团队副本、"party" 小队副本（留空按待分类处理，双列模式下暂归右栏）
+ * item 字段：id 唯一编号 / mergedId 合表ID（来源_来源表ID，如 8_110）/ iconId 魔盒图标ID / name 名称 / star 特效挂件 / variant 改款 / note 备注 / boss 首领 / part 部位
  * 注意：id 被本机勾选与备注引用，删除或改动会导致历史进度错位；新增请用不重复的 id。
  * 改完可执行 `node --check assets/js/data.js` 校验语法。详见 README.md。
  */
@@ -32,7 +33,8 @@ window.LOOT_DATA = {
           "items": [
             {"id": 1, "mergedId": "8_363", "name": "木鱼", "star": false, "variant": false, "note": "", "boss": "华鹤炎", "part": "腰部", "iconId": 683},
             {"id": 2, "mergedId": "8_19965", "name": "木鱼·鸿", "star": false, "variant": true, "note": "", "boss": "华鹤炎", "part": "腰部", "iconId": 683}
-          ]
+          ],
+          "mode": "party"
         },
         {
           "id": "v1-g2",
@@ -40,7 +42,8 @@ window.LOOT_DATA = {
           "items": [
             {"id": 3, "mergedId": "8_110", "name": "木鱼", "star": false, "variant": false, "note": "", "boss": "水中月", "part": "腰部", "iconId": 683},
             {"id": 4, "mergedId": "8_19966", "name": "木鱼·鸿", "star": false, "variant": true, "note": "", "boss": "水中月", "part": "腰部", "iconId": 683}
-          ]
+          ],
+          "mode": "party"
         },
         {
           "id": "v1-g3",
@@ -49,7 +52,8 @@ window.LOOT_DATA = {
             {"id": 5, "mergedId": "8_785", "name": "药囊", "star": false, "variant": false, "note": "", "boss": "震天甲士", "part": "腰部", "iconId": 562},
             {"id": 6, "mergedId": "8_19963", "name": "药囊·鸿", "star": false, "variant": true, "note": "", "boss": "震天甲士", "part": "腰部", "iconId": 562},
             {"id": 7, "mergedId": "10_238", "name": "天工机关木桩", "star": false, "variant": false, "note": "", "boss": "震天甲士", "part": "家具", "iconId": 13471}
-          ]
+          ],
+          "mode": "party"
         },
         {
           "id": "v1-g4",
@@ -57,7 +61,8 @@ window.LOOT_DATA = {
           "items": [
             {"id": 8, "mergedId": "8_1242", "name": "霸王钳", "star": false, "variant": false, "note": "", "boss": "司徒一一", "part": "背部", "iconId": 685},
             {"id": 9, "mergedId": "8_19964", "name": "霸王钳·鸿", "star": false, "variant": true, "note": "", "boss": "司徒一一", "part": "背部", "iconId": 685}
-          ]
+          ],
+          "mode": "party"
         },
         {
           "id": "v1-g5",
@@ -65,7 +70,8 @@ window.LOOT_DATA = {
           "items": [
             {"id": 10, "mergedId": "8_361", "name": "腰刀", "star": false, "variant": false, "note": "", "boss": "杜姬欣", "part": "腰部", "iconId": 1698},
             {"id": 11, "mergedId": "8_19961", "name": "腰刀·鸿", "star": false, "variant": true, "note": "", "boss": "杜姬欣", "part": "腰部", "iconId": 1698}
-          ]
+          ],
+          "mode": "party"
         },
         {
           "id": "v1-g6",
@@ -73,7 +79,8 @@ window.LOOT_DATA = {
           "items": [
             {"id": 12, "mergedId": "8_1241", "name": "悦", "star": false, "variant": false, "note": "", "boss": "杨心羽", "part": "腰部", "iconId": 312},
             {"id": 13, "mergedId": "8_19962", "name": "悦·鸿", "star": false, "variant": true, "note": "", "boss": "杨心羽", "part": "腰部", "iconId": 312}
-          ]
+          ],
+          "mode": "party"
         },
         {
           "id": "v1-g7",
@@ -81,7 +88,8 @@ window.LOOT_DATA = {
           "items": [
             {"id": 14, "mergedId": "8_100", "name": "号角", "star": false, "variant": false, "note": "", "boss": "鬼影小次郎", "part": "腰部", "iconId": 720},
             {"id": 15, "mergedId": "8_19959", "name": "号角·鸿", "star": false, "variant": true, "note": "", "boss": "鬼影小次郎", "part": "腰部", "iconId": 720}
-          ]
+          ],
+          "mode": "party"
         },
         {
           "id": "v1-g8",
@@ -90,7 +98,8 @@ window.LOOT_DATA = {
             {"id": 16, "mergedId": "10_209", "name": "蓝蝶坠饰", "star": false, "variant": false, "note": "", "boss": "藤原樱奈", "part": "家具", "iconId": 13494},
             {"id": 17, "mergedId": "8_1243", "name": "卿", "star": false, "variant": false, "note": "", "boss": "梅剑雄", "part": "腰部", "iconId": 1702},
             {"id": 18, "mergedId": "8_19960", "name": "卿·鸿", "star": false, "variant": true, "note": "", "boss": "梅剑雄", "part": "腰部", "iconId": 1702}
-          ]
+          ],
+          "mode": "party"
         },
         {
           "id": "v1-g9",
@@ -98,7 +107,8 @@ window.LOOT_DATA = {
           "items": [
             {"id": 19, "mergedId": "8_358", "name": "秋剑", "star": false, "variant": false, "note": "", "boss": "商仲永", "part": "腰部", "iconId": 849},
             {"id": 20, "mergedId": "8_19957", "name": "秋剑·鸿", "star": false, "variant": true, "note": "", "boss": "商仲永", "part": "腰部", "iconId": 849}
-          ]
+          ],
+          "mode": "party"
         },
         {
           "id": "v1-g10",
@@ -106,7 +116,8 @@ window.LOOT_DATA = {
           "items": [
             {"id": 21, "mergedId": "8_1244", "name": "霸王弩", "star": false, "variant": false, "note": "", "boss": "朴宗资", "part": "背部", "iconId": 812},
             {"id": 22, "mergedId": "8_19958", "name": "霸王弩·鸿", "star": false, "variant": true, "note": "", "boss": "朴宗资", "part": "背部", "iconId": 812}
-          ]
+          ],
+          "mode": "party"
         },
         {
           "id": "v1-g11",
@@ -114,7 +125,8 @@ window.LOOT_DATA = {
           "items": [
             {"id": 23, "mergedId": "8_102", "name": "腰鼓", "star": false, "variant": false, "note": "", "boss": "沙利亚", "part": "腰部", "iconId": 312},
             {"id": 24, "mergedId": "8_19955", "name": "腰鼓·鸿", "star": false, "variant": true, "note": "", "boss": "沙利亚", "part": "腰部", "iconId": 312}
-          ]
+          ],
+          "mode": "party"
         },
         {
           "id": "v1-g12",
@@ -122,7 +134,8 @@ window.LOOT_DATA = {
           "items": [
             {"id": 25, "mergedId": "8_1245", "name": "潺", "star": false, "variant": false, "note": "", "boss": "沙利亚", "part": "背部", "iconId": 1683},
             {"id": 26, "mergedId": "8_19956", "name": "潺·鸿", "star": false, "variant": true, "note": "", "boss": "沙利亚", "part": "背部", "iconId": 1683}
-          ]
+          ],
+          "mode": "party"
         },
         {
           "id": "v1-g13",
@@ -130,7 +143,8 @@ window.LOOT_DATA = {
           "items": [
             {"id": 27, "mergedId": "8_1246", "name": "焰", "star": false, "variant": false, "note": "", "boss": "服部胧藏", "part": "背部", "iconId": 717},
             {"id": 28, "mergedId": "8_19954", "name": "焰·鸿", "star": false, "variant": true, "note": "", "boss": "服部胧藏", "part": "背部", "iconId": 717}
-          ]
+          ],
+          "mode": "party"
         },
         {
           "id": "v1-g14",
@@ -139,7 +153,8 @@ window.LOOT_DATA = {
             {"id": 29, "mergedId": "8_367", "name": "断水流", "star": false, "variant": false, "note": "", "boss": "方宇谦", "part": "腰部", "iconId": 1699},
             {"id": 30, "mergedId": "8_19952", "name": "断水流·鸿", "star": false, "variant": true, "note": "", "boss": "方宇谦", "part": "腰部", "iconId": 1699},
             {"id": 31, "mergedId": "10_232", "name": "天子峰石剑", "star": false, "variant": false, "note": "", "boss": "方宇谦", "part": "家具", "iconId": 13482}
-          ]
+          ],
+          "mode": "party"
         },
         {
           "id": "v1-g15",
@@ -148,7 +163,8 @@ window.LOOT_DATA = {
             {"id": 32, "mergedId": "8_1248", "name": "绝", "star": false, "variant": false, "note": "", "boss": "方鹤影", "part": "腰部", "iconId": 581},
             {"id": 33, "mergedId": "8_19953", "name": "绝·鸿", "star": false, "variant": true, "note": "", "boss": "方鹤影", "part": "腰部", "iconId": 581},
             {"id": 34, "mergedId": "10_232", "name": "天子峰石剑", "star": false, "variant": false, "note": "", "boss": "方鹤影", "part": "家具", "iconId": 13482}
-          ]
+          ],
+          "mode": "party"
         },
         {
           "id": "v1-g16",
@@ -156,7 +172,8 @@ window.LOOT_DATA = {
           "items": [
             {"id": 35, "mergedId": "8_1247", "name": "画卷", "star": false, "variant": false, "note": "", "boss": "熊奎", "part": "背部", "iconId": 293},
             {"id": 36, "mergedId": "8_19951", "name": "画卷·鸿", "star": false, "variant": true, "note": "", "boss": "熊奎", "part": "背部", "iconId": 293}
-          ]
+          ],
+          "mode": "raid"
         },
         {
           "id": "v1-g17",
@@ -164,7 +181,8 @@ window.LOOT_DATA = {
           "items": [
             {"id": 37, "mergedId": "8_1719", "name": "孟秋砚", "star": false, "variant": false, "note": "", "boss": "叶琦菲", "part": "背部", "iconId": 723},
             {"id": 38, "mergedId": "8_19950", "name": "孟秋砚·鸿", "star": false, "variant": true, "note": "", "boss": "叶琦菲", "part": "背部", "iconId": 723}
-          ]
+          ],
+          "mode": "party"
         },
         {
           "id": "v1-g18",
@@ -173,14 +191,16 @@ window.LOOT_DATA = {
             {"id": 39, "mergedId": "8_2427", "name": "夺命三千", "star": false, "variant": false, "note": "", "boss": "牡丹", "part": "背部", "iconId": 925},
             {"id": 40, "mergedId": "8_20003", "name": "夺命三千·鸿", "star": false, "variant": true, "note": "", "boss": "牡丹", "part": "背部", "iconId": 925},
             {"id": 41, "mergedId": "10_221", "name": "阿里曼花架", "star": false, "variant": false, "note": "", "boss": "牡丹", "part": "家具", "iconId": 13482}
-          ]
+          ],
+          "mode": "raid"
         },
         {
           "id": "v1-g19",
-          "title": "宫中神武",
+          "title": "宫中神武遗迹",
           "items": [
             {"id": 42, "mergedId": "10_230", "name": "相扑力士像", "star": false, "variant": false, "note": "", "boss": "谢云流", "part": "家具", "iconId": 13482}
-          ]
+          ],
+          "mode": "raid"
         },
         {
           "id": "v1-g20",
@@ -196,7 +216,8 @@ window.LOOT_DATA = {
             {"id": 50, "mergedId": "8_20006", "name": "輪·鸿", "star": false, "variant": true, "note": "", "boss": "餐风", "part": "背部", "iconId": 789},
             {"id": 51, "mergedId": "8_17603", "name": "阿湿矩沙鞍饰", "star": false, "variant": false, "note": "", "boss": "餐风", "part": "马具", "iconId": 2158},
             {"id": 52, "mergedId": "10_219", "name": "菩提会石灯", "star": false, "variant": false, "note": "", "boss": "千手观音", "part": "家具", "iconId": 13482}
-          ]
+          ],
+          "mode": "raid"
         }
       ]
     },
@@ -211,35 +232,40 @@ window.LOOT_DATA = {
           "items": [
             {"id": 53, "mergedId": "8_7076", "name": "三味净琉璃", "star": false, "variant": false, "note": "", "boss": "薛山", "part": "背部", "iconId": 3909},
             {"id": 54, "mergedId": "8_19949", "name": "三味净琉璃·鸿", "star": false, "variant": true, "note": "", "boss": "薛山", "part": "背部", "iconId": 3909}
-          ]
+          ],
+          "mode": "party"
         },
         {
           "id": "v2-g2",
           "title": "光明顶密道",
           "items": [
             {"id": 55, "mergedId": "10_214", "name": "圣火石灯", "star": false, "variant": false, "note": "", "boss": "薛山", "part": "家具", "iconId": 13490}
-          ]
+          ],
+          "mode": "party"
         },
         {
           "id": "v2-g3",
           "title": "仙踪林",
           "items": [
             {"id": 56, "mergedId": "10_212", "name": "蛮蕨", "star": false, "variant": false, "note": "", "boss": "苏髓", "part": "家具", "iconId": 13467}
-          ]
+          ],
+          "mode": "party"
         },
         {
           "id": "v2-g4",
           "title": "法王窟",
           "items": [
             {"id": 57, "mergedId": "10_226", "name": "异形饕餮蟾", "star": false, "variant": false, "note": "", "boss": "胡鞑", "part": "家具", "iconId": 13482}
-          ]
+          ],
+          "mode": "party"
         },
         {
           "id": "v2-g5",
           "title": "英雄无量宫",
           "items": [
             {"id": 58, "mergedId": "5_17396", "name": "鸡小萌", "star": false, "variant": false, "note": "任务道具[一颗奇怪的鸡蛋]", "boss": "桃叶仙", "part": "宠物", "iconId": 83}
-          ]
+          ],
+          "mode": "party"
         },
         {
           "id": "v2-g7",
@@ -250,14 +276,16 @@ window.LOOT_DATA = {
             {"id": 62, "mergedId": "8_17631", "name": "红莲头饰", "star": false, "variant": false, "note": "仅10人普通与25人英雄", "boss": "卓婉清", "part": "马具", "iconId": 2163},
             {"id": 63, "mergedId": "8_17630", "name": "红莲鞍饰", "star": false, "variant": false, "note": "仅10人普通与25人英雄", "boss": "沙利亚", "part": "马具", "iconId": 2158},
             {"id": 59, "mergedId": "8_2816", "name": "黑天", "star": true, "variant": false, "note": "仅10人英雄", "boss": "阿萨辛铜甲", "part": "背部", "iconId": 2831}
-          ]
+          ],
+          "mode": "raid"
         },
         {
           "id": "v2-g8",
           "title": "龙渊泽",
           "items": [
             {"id": 64, "mergedId": "10_196", "name": "南天擂坐障", "star": false, "variant": false, "note": "", "boss": "里赤梅、苏贝德哈", "part": "家具", "iconId": 13481}
-          ]
+          ],
+          "mode": "raid"
         },
         {
           "id": "v2-g9",
@@ -265,7 +293,8 @@ window.LOOT_DATA = {
           "items": [
             {"id": 65, "mergedId": "10_222", "name": "迪多拉毒菇", "star": false, "variant": false, "note": "", "boss": "四头蛇迪多拉", "part": "家具", "iconId": 13482},
             {"id": 66, "mergedId": "8_22551", "name": "熙熙", "star": false, "variant": false, "note": "仅10人普通", "boss": "四头蛇迪多拉", "part": "宠物", "iconId": 11196}
-          ]
+          ],
+          "mode": "raid"
         },
         {
           "id": "v2-g10",
@@ -275,15 +304,17 @@ window.LOOT_DATA = {
             {"id": 68, "mergedId": "8_20001", "name": "激焰·鸿", "star": false, "variant": true, "note": "", "boss": "提多罗吒", "part": "腰部", "iconId": 2109},
             {"id": 69, "mergedId": "8_5773", "name": "因花生", "star": false, "variant": false, "note": "", "boss": "萧沙", "part": "背部", "iconId": 21},
             {"id": 70, "mergedId": "8_20002", "name": "因花生·鸿", "star": false, "variant": true, "note": "", "boss": "萧沙", "part": "背部", "iconId": 21}
-          ]
+          ],
+          "mode": "raid"
         },
         {
           "id": "v2-g11",
-          "title": "唐门会战",
+          "title": "会战唐门",
           "items": [
             {"id": 71, "mergedId": "8_5772", "name": "夜话·白鹭", "star": false, "variant": false, "note": "", "boss": "汪莽", "part": "背部", "iconId": 1699},
             {"id": 72, "mergedId": "8_19993", "name": "夜话·白鹭·鸿", "star": false, "variant": true, "note": "", "boss": "汪莽", "part": "背部", "iconId": 1699}
-          ]
+          ],
+          "mode": "raid"
         },
         {
           "id": "v2-g12",
@@ -311,7 +342,8 @@ window.LOOT_DATA = {
             {"id": 92, "mergedId": "8_20000", "name": "九幻黑莲·鸿", "star": false, "variant": true, "note": "", "boss": "乌蒙贵", "part": "腰部", "iconId": 314},
             {"id": 93, "mergedId": "10_229", "name": "章尾啸", "star": false, "variant": false, "note": "", "boss": "乌蒙贵", "part": "家具", "iconId": 13482},
             {"id": 94, "mergedId": "8_17636", "name": "踏炎鞍饰", "star": false, "variant": false, "note": "", "boss": "乌蒙贵", "part": "马具", "iconId": 2157}
-          ]
+          ],
+          "mode": "raid"
         },
         {
           "id": "v2-g13",
@@ -328,7 +360,8 @@ window.LOOT_DATA = {
             {"id": 103, "mergedId": "10_231", "name": "蒙舍战神像", "star": false, "variant": false, "note": "", "boss": "阁逻凤", "part": "家具", "iconId": 13482},
             {"id": 104, "mergedId": "8_8006", "name": "钧天", "star": false, "variant": false, "note": "", "boss": "李倓", "part": "背部", "iconId": 3911},
             {"id": 105, "mergedId": "8_19992", "name": "钧天·鸿", "star": false, "variant": true, "note": "", "boss": "李倓", "part": "背部", "iconId": 3911}
-          ]
+          ],
+          "mode": "raid"
         }
       ]
     },
@@ -343,7 +376,8 @@ window.LOOT_DATA = {
           "items": [
             {"id": 106, "mergedId": "8_10947", "name": "阿史那汗旗", "star": false, "variant": false, "note": "", "boss": "阿史那承庆", "part": "背部", "iconId": 4837},
             {"id": 107, "mergedId": "8_19948", "name": "阿史那汗旗·鸿", "star": false, "variant": true, "note": "", "boss": "阿史那承庆", "part": "背部", "iconId": 4837}
-          ]
+          ],
+          "mode": "party"
         },
         {
           "id": "v3-g2",
@@ -351,7 +385,8 @@ window.LOOT_DATA = {
           "items": [
             {"id": 108, "mergedId": "8_11775", "name": "血犀角", "star": false, "variant": false, "note": "", "boss": "严庄", "part": "背部", "iconId": 4997},
             {"id": 109, "mergedId": "8_19947", "name": "血犀角·鸿", "star": false, "variant": true, "note": "", "boss": "严庄", "part": "背部", "iconId": 4997}
-          ]
+          ],
+          "mode": "party"
         },
         {
           "id": "v3-g3",
@@ -359,7 +394,8 @@ window.LOOT_DATA = {
           "items": [
             {"id": 110, "mergedId": "8_13062", "name": "狰目鬼角刀", "star": false, "variant": false, "note": "", "boss": "拓跋离", "part": "背部", "iconId": 6618},
             {"id": 111, "mergedId": "8_19946", "name": "狰目鬼角刀·鸿", "star": false, "variant": true, "note": "", "boss": "拓跋离", "part": "背部", "iconId": 6618}
-          ]
+          ],
+          "mode": "party"
         },
         {
           "id": "v3-g4",
@@ -367,7 +403,8 @@ window.LOOT_DATA = {
           "items": [
             {"id": 112, "mergedId": "8_13906", "name": "水长生·青金莲", "star": true, "variant": false, "note": "", "boss": "宇文画", "part": "背部", "iconId": 6981},
             {"id": 113, "mergedId": "8_19945", "name": "水长生·雪银莲", "star": false, "variant": true, "note": "", "boss": "宇文画", "part": "背部", "iconId": 6981}
-          ]
+          ],
+          "mode": "party"
         },
         {
           "id": "v3-g5",
@@ -376,7 +413,8 @@ window.LOOT_DATA = {
             {"id": 114, "mergedId": "10_216", "name": "凤池璧影", "star": false, "variant": false, "note": "", "boss": "尹素颜", "part": "家具", "iconId": 13490},
             {"id": 115, "mergedId": "10_197", "name": "骊山梦坐障", "star": false, "variant": false, "note": "", "boss": "阿依努尔", "part": "家具", "iconId": 13481},
             {"id": 116, "mergedId": "10_220", "name": "降羽仙", "star": false, "variant": false, "note": "", "boss": "葛尔东赞", "part": "家具", "iconId": 13482}
-          ]
+          ],
+          "mode": "party"
         },
         {
           "id": "v3-g6",
@@ -384,7 +422,8 @@ window.LOOT_DATA = {
           "items": [
             {"id": 117, "mergedId": "10_200", "name": "汉宫豆形灯", "star": false, "variant": false, "note": "", "boss": "白起", "part": "家具", "iconId": 13455},
             {"id": 118, "mergedId": "10_203", "name": "公输之质", "star": false, "variant": false, "note": "", "boss": "白起", "part": "家具", "iconId": 13464}
-          ]
+          ],
+          "mode": "party"
         },
         {
           "id": "v3-g7",
@@ -393,7 +432,8 @@ window.LOOT_DATA = {
             {"id": 119, "mergedId": "8_10204", "name": "守贞匕", "star": false, "variant": false, "note": "", "boss": "萧沙", "part": "腰部", "iconId": 4711},
             {"id": 120, "mergedId": "8_20039", "name": "守贞匕·鸿", "star": false, "variant": true, "note": "", "boss": "萧沙", "part": "腰部", "iconId": 4711},
             {"id": 121, "mergedId": "10_217", "name": "狼王战鼓", "star": false, "variant": false, "note": "", "boss": "萧沙", "part": "家具", "iconId": 13482}
-          ]
+          ],
+          "mode": "raid"
         },
         {
           "id": "v3-g8",
@@ -413,7 +453,8 @@ window.LOOT_DATA = {
             {"id": 133, "mergedId": "8_10201", "name": "白牡丹花篮绿瓷瓶", "star": false, "variant": false, "note": "", "boss": "伊玛目", "part": "背部", "iconId": 4708},
             {"id": 134, "mergedId": "8_19989", "name": "白牡丹花红釉瓶", "star": false, "variant": true, "note": "", "boss": "伊玛目", "part": "背部", "iconId": 4708},
             {"id": 135, "mergedId": "10_206", "name": "毕方博山炉", "star": false, "variant": false, "note": "", "boss": "安禄山", "part": "家具", "iconId": 13494}
-          ]
+          ],
+          "mode": "raid"
         },
         {
           "id": "v3-g9",
@@ -436,7 +477,8 @@ window.LOOT_DATA = {
             {"id": 150, "mergedId": "8_10945", "name": "白蛟腹", "star": false, "variant": false, "note": "", "boss": "令狐伤", "part": "背部", "iconId": 5270},
             {"id": 151, "mergedId": "8_19979", "name": "白蛟腹·鸿", "star": false, "variant": true, "note": "", "boss": "令狐伤", "part": "背部", "iconId": 5270},
             {"id": 152, "mergedId": "5_20883", "name": "剑诀·残篇五章", "star": false, "variant": false, "note": "", "boss": "令狐伤", "part": "其它", "iconId": 1382}
-          ]
+          ],
+          "mode": "raid"
         },
         {
           "id": "v3-g10",
@@ -448,7 +490,8 @@ window.LOOT_DATA = {
             {"id": 156, "mergedId": "8_19978", "name": "影傀儡·鸿", "star": false, "variant": true, "note": "", "boss": "无名", "part": "背部", "iconId": 1685},
             {"id": 157, "mergedId": "8_11104", "name": "觅影瓶", "star": true, "variant": false, "note": "", "boss": "无名", "part": "腰部", "iconId": 4269},
             {"id": 158, "mergedId": "8_19976", "name": "觅影瓶·鸿", "star": true, "variant": true, "note": "", "boss": "无名", "part": "腰部", "iconId": 4269}
-          ]
+          ],
+          "mode": "party"
         },
         {
           "id": "v3-g11",
@@ -463,7 +506,8 @@ window.LOOT_DATA = {
             {"id": 165, "mergedId": "8_11627", "name": "青耳钟", "star": false, "variant": false, "note": "", "boss": "安禄山", "part": "背部", "iconId": 5931},
             {"id": 166, "mergedId": "8_19975", "name": "青耳钟·鸿", "star": false, "variant": true, "note": "", "boss": "安禄山", "part": "背部", "iconId": 5931},
             {"id": 167, "mergedId": "10_236", "name": "皇帝名", "star": false, "variant": false, "note": "", "boss": "安禄山", "part": "家具", "iconId": 13482}
-          ]
+          ],
+          "mode": "raid"
         },
         {
           "id": "v3-g12",
@@ -474,7 +518,8 @@ window.LOOT_DATA = {
             {"id": 170, "mergedId": "8_19971", "name": "神武盔·鸿", "star": false, "variant": true, "note": "仅10人普通", "boss": "朝曦门防御战", "part": "背部", "iconId": 661},
             {"id": 171, "mergedId": "8_13731", "name": "神羽盔", "star": false, "variant": false, "note": "仅10人普通与25人挑战", "boss": "朝曦门防御战", "part": "背部", "iconId": 661},
             {"id": 172, "mergedId": "8_19972", "name": "神羽盔·鸿", "star": false, "variant": true, "note": "仅10人普通", "boss": "朝曦门防御战", "part": "背部", "iconId": 661}
-          ]
+          ],
+          "mode": "raid"
         },
         {
           "id": "v3-g15",
@@ -490,7 +535,8 @@ window.LOOT_DATA = {
             {"id": 181, "mergedId": "8_13138", "name": "七煞", "star": false, "variant": false, "note": "仅10人普通与25人英雄", "boss": "史思明", "part": "腰部", "iconId": 719},
             {"id": 182, "mergedId": "8_19970", "name": "七煞·鸿", "star": false, "variant": true, "note": "仅10人普通", "boss": "史思明", "part": "腰部", "iconId": 719},
             {"id": 186, "mergedId": "8_13730", "name": "贪狼", "star": false, "variant": false, "note": "仅10人普通与25人挑战", "boss": "史思明", "part": "腰部", "iconId": 719}
-          ]
+          ],
+          "mode": "raid"
         }
       ]
     },
@@ -507,21 +553,24 @@ window.LOOT_DATA = {
             {"id": 188, "mergedId": "10_242", "name": "仙芝清骨", "star": false, "variant": false, "note": "", "boss": "赵宫商", "part": "家具", "iconId": 13456},
             {"id": 189, "mergedId": "8_16777", "name": "溯梦", "star": false, "variant": false, "note": "", "boss": "月侍弓", "part": "背部", "iconId": 7808},
             {"id": 190, "mergedId": "8_19944", "name": "溯梦·鸿", "star": false, "variant": true, "note": "", "boss": "月侍弓", "part": "背部", "iconId": 7808}
-          ]
+          ],
+          "mode": "party"
         },
         {
           "id": "v4-g3",
           "title": "稻香密事",
           "items": [
             {"id": 191, "mergedId": "10_208", "name": "琉璃顶香浮屠", "star": false, "variant": false, "note": "", "boss": "董龙", "part": "家具", "iconId": 13494}
-          ]
+          ],
+          "mode": "party"
         },
         {
           "id": "v4-g4",
           "title": "夕颜阁",
           "items": [
             {"id": 192, "mergedId": "10_237", "name": "祥龙木桩", "star": false, "variant": false, "note": "", "boss": "柳夕的心魔", "part": "家具", "iconId": 13471}
-          ]
+          ],
+          "mode": "party"
         },
         {
           "id": "v4-g5",
@@ -532,35 +581,40 @@ window.LOOT_DATA = {
             {"id": 195, "mergedId": "10_202", "name": "倒转亭台暖夜纱", "star": false, "variant": false, "note": "", "boss": "慕容绿珠", "part": "家具", "iconId": 13464},
             {"id": 196, "mergedId": "8_18304", "name": "绛焰", "star": false, "variant": false, "note": "", "boss": "宫天禅", "part": "背部", "iconId": 8270},
             {"id": 197, "mergedId": "8_19943", "name": "绛焰·鸿", "star": false, "variant": true, "note": "", "boss": "宫天禅", "part": "背部", "iconId": 8270}
-          ]
+          ],
+          "mode": "party"
         },
         {
           "id": "v4-g6",
           "title": "仙侣庭院",
           "items": [
             {"id": 198, "mergedId": "10_194", "name": "相如意坐障", "star": false, "variant": false, "note": "", "boss": "李玚", "part": "家具", "iconId": 13481}
-          ]
+          ],
+          "mode": "raid"
         },
         {
           "id": "v4-g7",
           "title": "花月别院",
           "items": [
             {"id": 199, "mergedId": "10_213", "name": "夔龙问鼎", "star": false, "variant": false, "note": "", "boss": "李白", "part": "家具", "iconId": 13490}
-          ]
+          ],
+          "mode": "raid"
         },
         {
           "id": "v4-g8",
           "title": "双曜亭",
           "items": [
             {"id": 200, "mergedId": "8_20177", "name": "赤珠飞电", "star": false, "variant": false, "note": "", "boss": "哥舒翰", "part": "坐骑", "iconId": 8632}
-          ]
+          ],
+          "mode": "raid"
         },
         {
           "id": "v4-g9",
           "title": "锻刀厅",
           "items": [
             {"id": 201, "mergedId": "10_225", "name": "雷煅柱", "star": false, "variant": false, "note": "", "boss": "柳愚", "part": "家具", "iconId": 13482}
-          ]
+          ],
+          "mode": "raid"
         },
         {
           "id": "v4-g10",
@@ -569,14 +623,16 @@ window.LOOT_DATA = {
             {"id": 202, "mergedId": "8_19710", "name": "熔金烈风", "star": false, "variant": false, "note": "", "boss": "李令霞", "part": "披风", "iconId": 9991},
             {"id": 203, "mergedId": "8_21061", "name": "运输机甲", "star": false, "variant": false, "note": "", "boss": "石斑", "part": "宠物", "iconId": 9881},
             {"id": 204, "mergedId": "8_22501", "name": "翻羽抹云驹", "star": false, "variant": false, "note": "", "boss": "石斑", "part": "坐骑", "iconId": 9865}
-          ]
+          ],
+          "mode": "raid"
         },
         {
           "id": "v4-g11",
           "title": "辉天堑",
           "items": [
             {"id": 205, "mergedId": "10_223", "name": "混沌此生", "star": false, "variant": false, "note": "", "boss": "月华", "part": "家具", "iconId": 13482}
-          ]
+          ],
+          "mode": "raid"
         },
         {
           "id": "v4-g12",
@@ -584,7 +640,8 @@ window.LOOT_DATA = {
           "items": [
             {"id": 206, "mergedId": "8_22552", "name": "阿豪", "star": false, "variant": false, "note": "仅10人普通", "boss": "乌索", "part": "宠物", "iconId": 11201},
             {"id": 207, "mergedId": "5_30328", "name": "遗忘的书函", "star": false, "variant": false, "note": "", "boss": "史思明", "part": "外装", "iconId": 294}
-          ]
+          ],
+          "mode": "raid"
         },
         {
           "id": "v4-g13",
@@ -594,7 +651,8 @@ window.LOOT_DATA = {
             {"id": 209, "mergedId": "8_19439", "name": "擎风龙旗", "star": false, "variant": false, "note": "", "boss": "柳秀岳", "part": "背部", "iconId": 9334},
             {"id": 210, "mergedId": "8_19967", "name": "擎风龙旗·鸿", "star": false, "variant": true, "note": "仅10人普通", "boss": "柳秀岳", "part": "背部", "iconId": 9334},
             {"id": 211, "mergedId": "8_19375", "name": "雪啸刚风", "star": false, "variant": false, "note": "", "boss": "柳鸾旗", "part": "披风", "iconId": 9336}
-          ]
+          ],
+          "mode": "raid"
         }
       ]
     },
@@ -608,35 +666,40 @@ window.LOOT_DATA = {
           "title": "周天屿",
           "items": [
             {"id": 212, "mergedId": "8_25214", "name": "画月岚", "star": false, "variant": false, "note": "", "boss": "白沫", "part": "腰部", "iconId": 11921}
-          ]
+          ],
+          "mode": "party"
         },
         {
           "id": "v5-g2",
           "title": "九辩馆",
           "items": [
             {"id": 213, "mergedId": "10_233", "name": "栌斗廊柱", "star": false, "variant": false, "note": "", "boss": "蒹葭", "part": "家具", "iconId": 13482}
-          ]
+          ],
+          "mode": "party"
         },
         {
           "id": "v5-g3",
           "title": "英雄玄鹤别院",
           "items": [
             {"id": 214, "mergedId": "8_25313", "name": "旧禅镇", "star": false, "variant": false, "note": "任务道具[张十五日记·一]", "boss": "慧枯", "part": "腰部", "iconId": 12651}
-          ]
+          ],
+          "mode": "party"
         },
         {
           "id": "v5-g4",
           "title": "荒血路",
           "items": [
             {"id": 215, "mergedId": "5_31777", "name": "机甲鸟哨", "star": false, "variant": false, "note": "需前置任务，除挑战外难度皆可对话武长生开启隐藏boss", "boss": "靛羽风鸟", "part": "玩具", "iconId": 675}
-          ]
+          ],
+          "mode": "raid"
         },
         {
           "id": "v5-g5",
           "title": "青莲狱",
           "items": [
             {"id": 216, "mergedId": "8_20032", "name": "九州定鼎", "star": true, "variant": false, "note": "仅10人普通和25人挑战", "boss": "伊玛目", "part": "背部", "iconId": 11274}
-          ]
+          ],
+          "mode": "raid"
         },
         {
           "id": "v5-g6",
@@ -647,7 +710,8 @@ window.LOOT_DATA = {
             {"id": 219, "mergedId": "8_25246", "name": "相映红", "star": true, "variant": false, "note": "仅25人挑战竞速", "boss": "龙须", "part": "腰部", "iconId": 11993},
             {"id": 220, "mergedId": "8_22583", "name": "六耳鲵", "star": false, "variant": false, "note": "仅25人挑战竞速", "boss": "龙须", "part": "宠物", "iconId": 11994},
             {"id": 221, "mergedId": "5_33150", "name": "猎寇豪侠", "star": false, "variant": false, "note": "仅25人挑战竞速", "boss": "龙须", "part": "称号", "iconId": 1241}
-          ]
+          ],
+          "mode": "raid"
         },
         {
           "id": "v5-g8",
@@ -659,7 +723,8 @@ window.LOOT_DATA = {
             {"id": 225, "mergedId": "8_24913", "name": "星云踏月骓", "star": false, "variant": false, "note": "", "boss": "方有崖", "part": "坐骑", "iconId": 12677},
             {"id": 226, "mergedId": "8_25314", "name": "石剑·溟灵", "star": true, "variant": false, "note": "仅25人英雄", "boss": "竞速", "part": "背部", "iconId": 12652},
             {"id": 365, "mergedId": "5_34402", "name": "一剑定星辰", "star": false, "variant": false, "note": "仅25人英雄", "boss": "竞速", "part": "称号", "iconId": 1241}
-          ]
+          ],
+          "mode": "raid"
         },
         {
           "id": "v5-g10",
@@ -681,7 +746,8 @@ window.LOOT_DATA = {
             {"id": 240, "mergedId": "8_25439", "name": "夜泊蝶影", "star": false, "variant": false, "note": "", "boss": "幻境安小逢", "part": "披风", "iconId": 13317},
             {"id": 241, "mergedId": "5_36068", "name": "弹指去来", "star": false, "variant": false, "note": "必掉", "boss": "幻境安小逢", "part": "称号", "iconId": 1241},
             {"id": 242, "mergedId": "8_25213", "name": "天怒惊霆戟", "star": false, "variant": false, "note": "必掉", "boss": "幻境安小逢", "part": "背部", "iconId": 11920}
-          ]
+          ],
+          "mode": "raid"
         }
       ]
     },
@@ -695,14 +761,16 @@ window.LOOT_DATA = {
           "title": "英雄月落三星",
           "items": [
             {"id": 243, "mergedId": "8_25553", "name": "秋露白", "star": false, "variant": false, "note": "任务道具[染血的笔]", "boss": "韩敬青", "part": "腰部", "iconId": 14460}
-          ]
+          ],
+          "mode": "party"
         },
         {
           "id": "v6-g2",
           "title": "英雄武氏别院",
           "items": [
             {"id": 244, "mergedId": "8_25807", "name": "长绥佩", "star": false, "variant": false, "note": "", "boss": "武云阙", "part": "腰部", "iconId": 16184}
-          ]
+          ],
+          "mode": "party"
         },
         {
           "id": "v6-g3",
@@ -713,7 +781,8 @@ window.LOOT_DATA = {
             {"id": 247, "mergedId": "5_38103", "name": "猿神发带", "star": false, "variant": false, "note": "", "boss": "猿飞", "part": "头饰", "iconId": 14463},
             {"id": 248, "mergedId": "8_24944", "name": "漫漫香罗", "star": false, "variant": false, "note": "", "boss": "哑头陀", "part": "坐骑", "iconId": 14480},
             {"id": 249, "mergedId": "10_495", "name": "阿修罗像", "star": false, "variant": false, "note": "", "boss": "岳琳", "part": "家具", "iconId": 13482}
-          ]
+          ],
+          "mode": "raid"
         },
         {
           "id": "v6-g4",
@@ -728,7 +797,8 @@ window.LOOT_DATA = {
             {"id": 256, "mergedId": "8_24957", "name": "飞毛将军", "star": false, "variant": false, "note": "", "boss": "宫威", "part": "坐骑", "iconId": 15094},
             {"id": 257, "mergedId": "10_660", "name": "清泉侍女像", "star": false, "variant": false, "note": "", "boss": "宫傲", "part": "家具", "iconId": 13482},
             {"id": 258, "mergedId": "5_40225", "name": "阔豪", "star": false, "variant": false, "note": "", "boss": "宫傲", "part": "称号", "iconId": 1241}
-          ]
+          ],
+          "mode": "raid"
         },
         {
           "id": "v6-g5",
@@ -740,7 +810,8 @@ window.LOOT_DATA = {
             {"id": 262, "mergedId": "8_25284", "name": "荒原切", "star": false, "variant": false, "note": "", "boss": "月泉淮", "part": "腰部", "iconId": 12134},
             {"id": 263, "mergedId": "8_25805", "name": "掠影无迹", "star": false, "variant": false, "note": "", "boss": "月泉淮", "part": "背部", "iconId": 16011},
             {"id": 264, "mergedId": "8_25806", "name": "游空竹翼", "star": false, "variant": false, "note": "", "boss": "乌蒙贵", "part": "背部", "iconId": 16168}
-          ]
+          ],
+          "mode": "raid"
         },
         {
           "id": "v6-g6",
@@ -756,7 +827,8 @@ window.LOOT_DATA = {
             {"id": 272, "mergedId": "8_25965", "name": "玄域辟甲", "star": false, "variant": false, "note": "", "boss": "周贽", "part": "马具", "iconId": 17143},
             {"id": 273, "mergedId": "8_27989", "name": "扇风耳", "star": false, "variant": false, "note": "", "boss": "常宿", "part": "宠物", "iconId": 17099},
             {"id": 274, "mergedId": "8_25949", "name": "墨言", "star": true, "variant": false, "note": "", "boss": "常宿", "part": "背部", "iconId": 17120}
-          ]
+          ],
+          "mode": "raid"
         }
       ]
     },
@@ -770,42 +842,48 @@ window.LOOT_DATA = {
           "title": "英雄镇海阁地井",
           "items": [
             {"id": 275, "mergedId": "8_26076", "name": "烈风铁锚", "star": false, "variant": false, "note": "", "boss": "苍森", "part": "背部", "iconId": 18337}
-          ]
+          ],
+          "mode": "party"
         },
         {
           "id": "v7-g2",
           "title": "英雄幽藤馆",
           "items": [
             {"id": 276, "mergedId": "8_26075", "name": "羽客藏锋", "star": false, "variant": false, "note": "", "boss": "藤原广嗣", "part": "背部", "iconId": 18254}
-          ]
+          ],
+          "mode": "party"
         },
         {
           "id": "v7-g3",
           "title": "英雄沃石院",
           "items": [
             {"id": 277, "mergedId": "8_26077", "name": "鸣地大锤", "star": false, "variant": false, "note": "", "boss": "吕一平", "part": "背部", "iconId": 18338}
-          ]
+          ],
+          "mode": "party"
         },
         {
           "id": "v7-g4",
           "title": "英雄江天夜宴",
           "items": [
             {"id": 278, "mergedId": "8_26078", "name": "妄念之贪", "star": false, "variant": false, "note": "", "boss": "笑妆娘", "part": "腰部", "iconId": 18365}
-          ]
+          ],
+          "mode": "party"
         },
         {
           "id": "v7-g5",
           "title": "英雄/挑战鹿桥驿",
           "items": [
             {"id": 279, "mergedId": "8_36733", "name": "吹狼啸", "star": false, "variant": false, "note": "", "boss": "辛万时", "part": "腰部", "iconId": 19138}
-          ]
+          ],
+          "mode": "party"
         },
         {
           "id": "v7-g6",
           "title": "英雄栖灵洞天·旧事",
           "items": [
             {"id": 280, "mergedId": "8_36842", "name": "乘黄小饼", "star": false, "variant": false, "note": "", "boss": "魏鑫", "part": "背部", "iconId": 21118}
-          ]
+          ],
+          "mode": "party"
         },
         {
           "id": "v7-g7",
@@ -818,7 +896,8 @@ window.LOOT_DATA = {
             {"id": 285, "mergedId": "10_1231", "name": "泽心龙头像", "star": false, "variant": false, "note": "", "boss": "藤原佑也", "part": "家具", "iconId": 13482},
             {"id": 286, "mergedId": "5_47940", "name": "焚金阙", "star": false, "variant": false, "note": "仅10人普通与25人英雄", "boss": "李重茂", "part": "外装", "iconId": 18201},
             {"id": 287, "mergedId": "5_47941", "name": "赤发狻猊", "star": false, "variant": false, "note": "仅10人普通", "boss": "李重茂", "part": "头饰", "iconId": 18334}
-          ]
+          ],
+          "mode": "raid"
         },
         {
           "id": "v7-g8",
@@ -830,7 +909,8 @@ window.LOOT_DATA = {
             {"id": 291, "mergedId": "5_51977", "name": "幽兰引芳", "star": false, "variant": false, "note": "", "boss": "武云阙", "part": "称号", "iconId": 1241},
             {"id": 292, "mergedId": "10_1476", "name": "武氏挂旗", "star": false, "variant": false, "note": "", "boss": "武云阙", "part": "家具", "iconId": 13466},
             {"id": 293, "mergedId": "8_36732", "name": "白鬼血泣", "star": false, "variant": false, "note": "", "boss": "翁幼之", "part": "披风", "iconId": 19219}
-          ]
+          ],
+          "mode": "raid"
         },
         {
           "id": "v7-g9",
@@ -845,7 +925,8 @@ window.LOOT_DATA = {
             {"id": 300, "mergedId": "10_1634", "name": "玄武·水", "star": false, "variant": false, "note": "", "boss": "鬼筹", "part": "家具", "iconId": 13482},
             {"id": 301, "mergedId": "8_35958", "name": "麒麟·祝瑞", "star": false, "variant": false, "note": "", "boss": "麒麟", "part": "宠物", "iconId": 20945},
             {"id": 302, "mergedId": "8_36841", "name": "幻月", "star": true, "variant": false, "note": "", "boss": "月泉淮", "part": "腰部", "iconId": 21098}
-          ]
+          ],
+          "mode": "raid"
         },
         {
           "id": "v7-g10",
@@ -857,7 +938,8 @@ window.LOOT_DATA = {
             {"id": 306, "mergedId": "8_35981", "name": "鸷", "star": false, "variant": false, "note": "", "boss": "鹰眼客", "part": "宠物", "iconId": 22211},
             {"id": 307, "mergedId": "8_36969", "name": "炽芒·邪锋", "star": true, "variant": false, "note": "", "boss": "赤幽明、赤厄明", "part": "腰部", "iconId": 22183},
             {"id": 308, "mergedId": "10_1739", "name": "祆教神鸟像", "star": false, "variant": false, "note": "", "boss": "赤幽明、赤厄明", "part": "家具", "iconId": 13482}
-          ]
+          ],
+          "mode": "raid"
         }
       ]
     },
@@ -871,28 +953,32 @@ window.LOOT_DATA = {
           "title": "英雄不染窟",
           "items": [
             {"id": 309, "mergedId": "8_37262", "name": "断魂啼", "star": false, "variant": false, "note": "", "boss": "雨轻红", "part": "腰部", "iconId": 23324}
-          ]
+          ],
+          "mode": "party"
         },
         {
           "id": "v8-g2",
           "title": "英雄风砂旧垒",
           "items": [
             {"id": 310, "mergedId": "8_37263", "name": "旧荣", "star": false, "variant": false, "note": "", "boss": "刘重", "part": "背部", "iconId": 23298}
-          ]
+          ],
+          "mode": "party"
         },
         {
           "id": "v8-g3",
           "title": "英雄冰川宫宝库",
           "items": [
             {"id": 311, "mergedId": "8_37265", "name": "雪山配草原", "star": false, "variant": false, "note": "", "boss": "思结日", "part": "背部", "iconId": 23297}
-          ]
+          ],
+          "mode": "party"
         },
         {
           "id": "v8-g4",
           "title": "英雄天龙寺",
           "items": [
             {"id": 312, "mergedId": "8_37264", "name": "思尘", "star": false, "variant": false, "note": "", "boss": "段业声", "part": "腰部", "iconId": 23327}
-          ]
+          ],
+          "mode": "party"
         },
         {
           "id": "v8-g5",
@@ -907,7 +993,8 @@ window.LOOT_DATA = {
             {"id": 319, "mergedId": "5_76883", "name": "点春晴", "star": false, "variant": false, "note": "仅10人普通与25人英雄竞速", "boss": "芭德", "part": "外装", "iconId": 23806},
             {"id": 320, "mergedId": "5_76908", "name": "风舞者", "star": false, "variant": false, "note": "仅25人英雄竞速", "boss": "芭德", "part": "称号", "iconId": 1241},
             {"id": 321, "mergedId": "8_37347", "name": "定风珠", "star": false, "variant": false, "note": "仅25人英雄竞速", "boss": "芭德", "part": "腰部", "iconId": 23807}
-          ]
+          ],
+          "mode": "raid"
         },
         {
           "id": "v8-g6",
@@ -920,7 +1007,8 @@ window.LOOT_DATA = {
             {"id": 326, "mergedId": "8_36024", "name": "小红一百", "star": false, "variant": false, "note": "", "boss": "年勒", "part": "宠物", "iconId": 24157},
             {"id": 327, "mergedId": "8_38701", "name": "维骐", "star": false, "variant": false, "note": "", "boss": "薛琢玉", "part": "坐骑", "iconId": 24159},
             {"id": 328, "mergedId": "10_1987", "name": "龙奉音立镜", "star": false, "variant": false, "note": "", "boss": "薛琢玉", "part": "家具", "iconId": 13456}
-          ]
+          ],
+          "mode": "raid"
         },
         {
           "id": "v8-g7",
@@ -929,7 +1017,8 @@ window.LOOT_DATA = {
             {"id": 329, "mergedId": "8_36025", "name": "苍穹", "star": false, "variant": false, "note": "", "boss": "池清川", "part": "宠物", "iconId": 24158},
             {"id": 330, "mergedId": "5_78552", "name": "如愿", "star": false, "variant": false, "note": "", "boss": "李倓", "part": "白发", "iconId": 24100},
             {"id": 331, "mergedId": "8_37469", "name": "帝轨", "star": true, "variant": false, "note": "", "boss": "李倓", "part": "背部", "iconId": 24572}
-          ]
+          ],
+          "mode": "raid"
         },
         {
           "id": "v8-g9",
@@ -943,7 +1032,8 @@ window.LOOT_DATA = {
             {"id": 337, "mergedId": "8_45599", "name": "披风快意·足饰", "star": false, "variant": false, "note": "", "boss": "叶葵", "part": "马具", "iconId": 25408},
             {"id": 338, "mergedId": "8_45600", "name": "披风快意·马饰", "star": false, "variant": false, "note": "", "boss": "叶葵", "part": "马具", "iconId": 25434},
             {"id": 339, "mergedId": "8_45601", "name": "绘面", "star": true, "variant": false, "note": "", "boss": "尹雪尘", "part": "面部", "iconId": 25409}
-          ]
+          ],
+          "mode": "raid"
         },
         {
           "id": "v8-g10",
@@ -952,14 +1042,16 @@ window.LOOT_DATA = {
             {"id": 340, "mergedId": "8_38721", "name": "阿里曼之怒", "star": false, "variant": false, "note": "", "boss": "阿里曼幻身", "part": "坐骑", "iconId": 25703},
             {"id": 341, "mergedId": "8_45693", "name": "罪血圣衫", "star": true, "variant": false, "note": "", "boss": "阿萨辛", "part": "腰部", "iconId": 25718},
             {"id": 342, "mergedId": "8_45694", "name": "阿里曼秘典", "star": true, "variant": false, "note": "", "boss": "阿萨辛", "part": "背部", "iconId": 25719}
-          ]
+          ],
+          "mode": "raid"
         },
         {
           "id": "v8-g11",
           "title": "英雄獭山岛",
           "items": [
             {"id": 375, "mergedId": "8_45593", "name": "溯游", "star": false, "variant": false, "note": "", "boss": "瓦赫拉", "part": "背部", "iconId": 25440}
-          ]
+          ],
+          "mode": "party"
         }
       ]
     },
@@ -973,28 +1065,32 @@ window.LOOT_DATA = {
           "title": "英雄南山马场",
           "items": [
             {"id": 366, "mergedId": "8_46122", "name": "见节箸", "star": false, "variant": false, "note": "", "boss": "宓萱", "part": "背部", "iconId": 28250}
-          ]
+          ],
+          "mode": "party"
         },
         {
           "id": "v10-g2",
           "title": "英雄玄元观",
           "items": [
             {"id": 367, "mergedId": "8_46123", "name": "狸奴招祟", "star": false, "variant": false, "note": "", "boss": "韦人杰", "part": "面部", "iconId": 28251}
-          ]
+          ],
+          "mode": "party"
         },
         {
           "id": "v10-g3",
           "title": "英雄大阳津",
           "items": [
             {"id": 368, "mergedId": "8_46124", "name": "黑水长明", "star": false, "variant": false, "note": "", "boss": "烛鳞官", "part": "腰部", "iconId": 28252}
-          ]
+          ],
+          "mode": "party"
         },
         {
           "id": "v10-g4",
           "title": "昊渊极",
           "items": [
             {"id": 369, "mergedId": "8_46121", "name": "吉脑瓜", "star": false, "variant": false, "note": "", "boss": "四月初吉", "part": "腰部", "iconId": 28249}
-          ]
+          ],
+          "mode": "party"
         },
         {
           "id": "v10-g5",
@@ -1005,7 +1101,8 @@ window.LOOT_DATA = {
             {"id": 372, "mergedId": "8_46127", "name": "众相无我", "star": false, "variant": false, "note": "", "boss": "伊曼·寂夜、伊曼·逐焰", "part": "面部", "iconId": 28255},
             {"id": 373, "mergedId": "8_36076", "name": "炽虎", "star": false, "variant": false, "note": "", "boss": "阿史那承庆", "part": "宠物", "iconId": 28291},
             {"id": 374, "mergedId": "5_90449", "name": "帝煞玄甲", "star": false, "variant": false, "note": "", "boss": "史朝义", "part": "外装", "iconId": 28748}
-          ]
+          ],
+          "mode": "raid"
         }
       ]
     },
@@ -1021,7 +1118,8 @@ window.LOOT_DATA = {
             {"id": 343, "mergedId": "8_19894", "name": "赐清平", "star": true, "variant": false, "note": "", "boss": "关底boss", "part": "背部", "iconId": 10902},
             {"id": 344, "mergedId": "8_20033", "name": "卦预乾坤", "star": true, "variant": false, "note": "", "boss": "关底boss", "part": "背部", "iconId": 11272},
             {"id": 345, "mergedId": "8_20034", "name": "朝露昙华", "star": true, "variant": false, "note": "", "boss": "关底boss", "part": "背部", "iconId": 11273}
-          ]
+          ],
+          "mode": "raid"
         },
         {
           "id": "v9-g2",
@@ -1032,7 +1130,8 @@ window.LOOT_DATA = {
             {"id": 358, "mergedId": "8_45783", "name": "礼吉小灵机", "star": true, "variant": false, "note": "", "boss": "关底boss", "part": "腰部", "iconId": 26349},
             {"id": 359, "mergedId": "8_45784", "name": "咩椰", "star": true, "variant": false, "note": "", "boss": "关底boss", "part": "腰部", "iconId": 26350},
             {"id": 360, "mergedId": "8_45785", "name": "萝卜叼", "star": true, "variant": false, "note": "", "boss": "关底boss", "part": "腰部", "iconId": 26351}
-          ]
+          ],
+          "mode": "raid"
         }
       ]
     },
@@ -1050,7 +1149,8 @@ window.LOOT_DATA = {
             {"id": 348, "mergedId": "8_25261", "name": "忆兮·日影天宇姬神", "star": false, "variant": false, "note": "", "boss": "普通日轮山城·八岐大蛇", "part": "", "iconId": 12031},
             {"id": 349, "mergedId": "8_25257", "name": "忆兮·城守铁龙斧", "star": false, "variant": false, "note": "", "boss": "普通风雨稻香村·殷不为", "part": "", "iconId": 12027},
             {"id": 350, "mergedId": "8_25263", "name": "忆兮·贪眼黑狼刀", "star": false, "variant": false, "note": "", "boss": "普通风雨稻香村·秦雷", "part": "", "iconId": 12032}
-          ]
+          ],
+          "mode": "party"
         },
         {
           "id": "anniv-g2",
@@ -1061,7 +1161,8 @@ window.LOOT_DATA = {
             {"id": 353, "mergedId": "8_25258", "name": "忆兮·盘龙齐眉棍", "star": false, "variant": false, "note": "", "boss": "全首领", "part": "", "iconId": 12028},
             {"id": 354, "mergedId": "8_25256", "name": "忆兮·横江锁", "star": false, "variant": false, "note": "", "boss": "全首领", "part": "", "iconId": 12026},
             {"id": 355, "mergedId": "8_25254", "name": "忆兮·猿骨笛", "star": false, "variant": false, "note": "", "boss": "全首领", "part": "", "iconId": 12024}
-          ]
+          ],
+          "mode": "party"
         }
       ]
     }

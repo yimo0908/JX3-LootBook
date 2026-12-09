@@ -14,6 +14,11 @@
     <div class="brand">
       <h1>秘境特殊掉落</h1>
       <span class="brand-sub">剑网3 · 挂件图鉴</span>
+      <div class="view-switcher" id="viewSwitcher" role="group" aria-label="列表布局模式" title="窄屏下自动单列">
+        <button type="button" class="view-mode-btn" data-view-mode="single" aria-pressed="false">单列</button>
+        <button type="button" class="view-mode-btn is-active" data-view-mode="dual" aria-pressed="true">双列</button>
+        <span class="view-pending" id="viewPendingCount" hidden></span>
+      </div>
     </div>
     <div class="topbar-actions">
       <div class="role-switcher" id="roleSwitcher">
@@ -32,6 +37,7 @@
         <span class="progress-fill" id="progressFill"></span>
         <span class="progress-label" id="progressLabel">0 / 0</span>
       </div>
+      <button class="share-progress-btn" id="exportImageBtn" type="button" title="导出并分享进度图片">分享进度</button>
       <button class="icon-btn back-top" id="backTopBtn" type="button" aria-label="回到顶部" title="回到顶部">↑</button>
     </div>
   </header>
@@ -165,11 +171,29 @@
     </div>
   </div>
 
+  <div class="modal" id="exportImageModal" hidden>
+    <div class="modal-card export-modal-card" role="dialog" aria-modal="true" aria-labelledby="exportImageModalTitle">
+      <div class="modal-head">
+        <h2 id="exportImageModalTitle">导出图片 · 3840 × 2160</h2>
+        <button class="icon-btn" id="closeExportImageBtn" type="button" aria-label="关闭">×</button>
+      </div>
+      <div class="export-preview">
+        <canvas id="exportPreviewCanvas" width="960" height="540" aria-label="导出图片预览"></canvas>
+      </div>
+      <p class="export-status" id="exportStatus" role="status" aria-live="polite">准备生成…</p>
+      <div class="modal-foot">
+        <button class="text-btn" id="cancelExportImageBtn" type="button">取消</button>
+        <button class="primary-btn" id="downloadExportImageBtn" type="button" disabled>下载 PNG</button>
+      </div>
+    </div>
+  </div>
+
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
   <script src="assets/js/data.js"></script>
   <script src="assets/js/item-lookup.js"></script>
   <script src="assets/js/manual-data.js"></script>
+  <script src="assets/js/sect-icons-data.js"></script>
   <script src="assets/js/app.js"></script>
 </body>
 </html>

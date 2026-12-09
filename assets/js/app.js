@@ -11,6 +11,7 @@
   var LEGACY_OWNED_KEY = 'jx3loot_owned';
   var LEGACY_NOTES_KEY = 'jx3loot_notes';
   var OVERRIDE_KEY = 'jx3loot_merged_overrides';
+  var VIEW_MODE_KEY = 'jx3loot_viewmode';
   var COOKIE_DAYS = 365;
 
   var SECTS = ['七秀', '万灵', '万花', '丐帮', '五毒', '凌雪', '刀宗', '唐门', '天策', '少林', '无相', '明教', '段氏', '纯阳', '苍云', '药宗', '蓬莱', '藏剑', '衍天', '长歌', '霸刀'];
@@ -30,11 +31,17 @@
     formSect: '',
     mergedOverrides: {},
     pendingMergedId: null,
-    mergedGroups: {}
+    mergedGroups: {},
+    viewMode: 'dual',
+    pendingCount: 0
   };
 
   var els = {
+    main: document.getElementById('main'),
     sections: document.getElementById('sections'),
+    viewSwitcher: document.getElementById('viewSwitcher'),
+    viewModeBtns: Array.prototype.slice.call(document.querySelectorAll('[data-view-mode]')),
+    viewPending: document.getElementById('viewPendingCount'),
     toc: document.getElementById('toc'),
     partFilters: document.getElementById('partFilters'),
     search: document.getElementById('searchInput'),
@@ -78,8 +85,24 @@
     mergedCandidates: document.getElementById('mergedIdCandidates'),
     mergedInput: document.getElementById('mergedIdInput'),
     closeMergedBtn: document.getElementById('closeMergedIdModalBtn'),
-    cancelMergedBtn: document.getElementById('cancelMergedIdBtn')
+    cancelMergedBtn: document.getElementById('cancelMergedIdBtn'),
+    exportImageBtn: document.getElementById('exportImageBtn'),
+    exportImageModal: document.getElementById('exportImageModal'),
+    closeExportImageBtn: document.getElementById('closeExportImageBtn'),
+    cancelExportImageBtn: document.getElementById('cancelExportImageBtn'),
+    downloadExportImageBtn: document.getElementById('downloadExportImageBtn'),
+    exportPreviewCanvas: document.getElementById('exportPreviewCanvas'),
+    exportStatus: document.getElementById('exportStatus')
   };
+
+  var EXPORT_W = 3840;
+  var EXPORT_H = 2160;
+  var EXPORT_COLS = 17;
+  var EXPORT_ROWS = 22;
+  var exportBusy = false;
+  var exportGeneration = 0;
+  var exportFullCanvas = null;
+  var exportLastContext = null;
 
   /* ---------- Utilities ---------- */
   function escapeHtml(str) {
@@ -155,6 +178,10 @@
 
   function isMergedId(value) {
     return /^\d+_\d+$/.test(String(value || ''));
+  }
+
+  function normalizeMode(value) {
+    return value === 'raid' || value === 'party' ? value : '';
   }
 
   function lookupCandidates(name) {
@@ -287,6 +314,8 @@
 
   state.profiles = loadProfiles();
   state.mergedOverrides = loadMergedOverrides();
+  var savedViewMode = readStore(VIEW_MODE_KEY);
+  state.viewMode = savedViewMode === 'single' ? 'single' : 'dual';
   var bootRole = currentRole();
   state.owned = bootRole.owned;
   state.notes = bootRole.notes;
@@ -336,6 +365,8 @@
       }
       if (!group) {
         group = { id: section.id + '-g' + (section.groups.length + 1), title: groupTitle, items: [] };
+        var manualMode = normalizeMode(entry.mode);
+        if (manualMode) group.mode = manualMode;
         section.groups.push(group);
       }
       var item = Object.assign({}, entry.item || {}, { id: Number(entry.id), manual: true });
@@ -344,6 +375,27 @@
       applyMergedId(item);
       group.items.push(item);
     });
+
+    var pending = 0;
+    view.sections.forEach(function (section) {
+      section.groups.forEach(function (g, index) {
+        g.__order = index;
+        var mode = normalizeMode(g.mode);
+        if (g.mode && !mode) {
+          console.warn('[JX3-LootBook] 副本 ' + g.id + '（' + g.title + '）的 mode 值无效：' + g.mode + '，按待分类处理');
+        }
+        if (!mode) {
+          delete g.mode;
+          g.modePending = true;
+          pending++;
+        } else {
+          g.mode = mode;
+          g.modePending = false;
+        }
+      });
+    });
+    state.pendingCount = pending;
+
     var all = [];
     view.sections.forEach(function (s) {
       s.groups.forEach(function (g) {
@@ -439,10 +491,14 @@
   }
 
   function groupHtml(group) {
-    return '<section class="group" id="' + escapeHtml(group.id) + '" data-group="' + escapeHtml(group.id) + '">' +
+    var pendingBadge = group.modePending
+      ? ' <span class="badge pending-class" title="未标注 mode，双列模式下暂归入右栏">待分类</span>'
+      : '';
+    return '<section class="group" id="' + escapeHtml(group.id) + '" data-group="' + escapeHtml(group.id) +
+        '" data-mode="' + (group.mode || 'pending') + '" data-order="' + Number(group.__order || 0) + '">' +
       '<div class="group-head">' +
         '<button type="button" class="group-toggle" aria-expanded="true">' +
-          '<h3>' + highlight(group.title, state.query).replace(/\n/g, '<br>') + '</h3>' +
+          '<h3>' + highlight(group.title, state.query).replace(/\n/g, '<br>') + '</h3>' + pendingBadge +
           '<span class="count">' + group.items.length + '</span>' +
           '<span class="chevron">⌄</span>' +
         '</button>' +
@@ -458,16 +514,38 @@
 
   function render() {
     buildIndex();
-    els.sections.innerHTML = view.sections.map(function (section) {
+    var pairedIds = { v9: true, anniv: true };
+    var pairStart = -1;
+    var pairEnd = -1;
+    if (state.viewMode === 'dual') {
+      view.sections.forEach(function (s, i) {
+        if (!pairedIds[s.id]) return;
+        if (pairStart < 0) pairStart = i;
+        pairEnd = i;
+      });
+    }
+    els.sections.innerHTML = view.sections.map(function (section, index) {
       var count = section.groups.reduce(function (n, g) { return n + g.items.length; }, 0);
-      return '<section class="section" id="' + escapeHtml(section.id) + '" data-section="' + escapeHtml(section.id) + '">' +
+      var bodyHtml;
+      if (state.viewMode === 'dual') {
+        var raid = section.groups.filter(function (g) { return g.mode === 'raid'; });
+        var right = section.groups.filter(function (g) { return g.mode !== 'raid'; });
+        bodyHtml = (raid.length ? '<div class="dual-col dual-col--raid">' + raid.map(groupHtml).join('') + '</div>' : '') +
+          (right.length ? '<div class="dual-col dual-col--party">' + right.map(groupHtml).join('') + '</div>' : '');
+      } else {
+        bodyHtml = section.groups.map(groupHtml).join('');
+      }
+      var sectionHtml = '<section class="section" id="' + escapeHtml(section.id) + '" data-section="' + escapeHtml(section.id) + '">' +
         '<div class="section-title-row">' +
           '<h2>' + escapeHtml(section.title) + '</h2>' +
           '<span class="count">' + count + ' 件</span>' +
           '<button type="button" class="text-btn section-toggle" data-toggle-section="' + escapeHtml(section.id) + '">收起</button>' +
         '</div>' +
-        '<div class="section-body">' + section.groups.map(groupHtml).join('') + '</div>' +
+        '<div class="section-body' + (state.viewMode === 'dual' ? ' is-dual' : '') + '">' + bodyHtml + '</div>' +
       '</section>';
+      if (state.viewMode !== 'dual') return sectionHtml;
+      return (index === pairStart ? '<div class="section-pair">' : '') +
+        sectionHtml + (index === pairEnd ? '</div>' : '');
     }).join('');
 
     els.toc.innerHTML = view.sections.map(function (section) {
@@ -488,8 +566,107 @@
     els.lead.textContent = '共 ' + totalCount() + ' 件挂件条目（含 ' + view.meta.counts.variants + ' 件改款）。勾选与我的备注按角色分别保存在本机，可导入导出。';
     els.sourceNote.textContent = '生成时间：' + view.meta.generated;
     updateProgress();
+    updatePendingUI();
+    applyViewMode();
     restoreCollapse();
     setupScrollSpy();
+  }
+
+  function updatePendingUI() {
+    if (state.pendingCount > 0) {
+      els.viewPending.hidden = false;
+      els.viewPending.textContent = '待分类 ' + state.pendingCount;
+      els.viewPending.title = '有 ' + state.pendingCount + ' 个副本未标注 mode，双列模式下暂归入右栏';
+    } else {
+      els.viewPending.hidden = true;
+      els.viewPending.textContent = '';
+    }
+  }
+
+  function syncDualColumns() {
+    els.sections.querySelectorAll('.section-body.is-dual').forEach(function (body) {
+      var visible = 0;
+      Array.prototype.forEach.call(body.querySelectorAll('.dual-col'), function (col) {
+        var hasVisible = Array.prototype.some.call(col.querySelectorAll('.group'), function (g) {
+          return !g.classList.contains('is-hidden-group');
+        });
+        col.classList.toggle('is-empty', !hasVisible);
+        if (hasVisible) visible++;
+      });
+      body.classList.toggle('is-solo', visible === 1);
+    });
+    els.sections.querySelectorAll('.section-pair').forEach(function (pair) {
+      var visible = 0;
+      Array.prototype.forEach.call(pair.querySelectorAll('.section'), function (sec) {
+        if (!sec.classList.contains('is-hidden-section')) visible++;
+      });
+      pair.classList.toggle('is-solo', visible === 1);
+    });
+  }
+
+  /* 双列时把「通用」与「忆兮·十周年出品」并排显示 */
+  function syncSectionPair(dual) {
+    var pair = els.sections.querySelector('.section-pair');
+    if (dual) {
+      if (pair) return;
+      var sections = ['v9', 'anniv'].map(function (id) {
+        return els.sections.querySelector('.section[data-section="' + id + '"]');
+      }).filter(Boolean);
+      if (sections.length < 2) return;
+      var wrap = document.createElement('div');
+      wrap.className = 'section-pair';
+      els.sections.insertBefore(wrap, sections[0]);
+      sections.forEach(function (sec) { wrap.appendChild(sec); });
+    } else {
+      if (!pair) return;
+      Array.prototype.slice.call(pair.children).forEach(function (sec) {
+        els.sections.insertBefore(sec, pair);
+      });
+      els.sections.removeChild(pair);
+    }
+  }
+
+  /* 只搬移已有节点，保留勾选、备注输入与折叠状态 */
+  function applyViewMode() {
+    var dual = state.viewMode === 'dual';
+    els.main.classList.toggle('is-dual', dual);
+    syncSectionPair(dual);
+    Array.prototype.forEach.call(els.sections.querySelectorAll('.section-body'), function (body) {
+      if (dual) {
+        if (body.querySelector('.dual-col')) return;
+        var raidCol = document.createElement('div');
+        raidCol.className = 'dual-col dual-col--raid';
+        var partyCol = document.createElement('div');
+        partyCol.className = 'dual-col dual-col--party';
+        Array.prototype.filter.call(body.children, function (el) {
+          return el.classList.contains('group');
+        }).forEach(function (g) {
+          (g.dataset.mode === 'raid' ? raidCol : partyCol).appendChild(g);
+        });
+        if (raidCol.children.length) body.appendChild(raidCol);
+        if (partyCol.children.length) body.appendChild(partyCol);
+        body.classList.add('is-dual');
+      } else {
+        var cols = Array.prototype.filter.call(body.children, function (el) {
+          return el.classList.contains('dual-col');
+        });
+        if (!cols.length) return;
+        var groups = [];
+        cols.forEach(function (col) {
+          Array.prototype.forEach.call(col.children, function (g) { groups.push(g); });
+        });
+        groups.sort(function (a, b) { return Number(a.dataset.order) - Number(b.dataset.order); });
+        groups.forEach(function (g) { body.appendChild(g); });
+        cols.forEach(function (col) { body.removeChild(col); });
+        body.classList.remove('is-dual', 'is-solo');
+      }
+    });
+    els.viewModeBtns.forEach(function (btn) {
+      var active = btn.dataset.viewMode === state.viewMode;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-pressed', String(active));
+    });
+    syncDualColumns();
   }
 
   function restoreCollapse() {
@@ -675,6 +852,7 @@
     els.emptyState.hidden = visible !== 0;
     els.resultHint.textContent = state.filtering ? ('匹配 ' + visible + ' / ' + totalCount() + ' 件') : '显示全部 ' + totalCount() + ' 件';
     els.clearSearch.hidden = !state.query;
+    syncDualColumns();
   }
 
   /* ---------- Events: items ---------- */
@@ -985,6 +1163,15 @@
     window.scrollTo({ top: 0, behavior: 'smooth' });
   });
 
+  /* ---------- Events: view mode ---------- */
+  els.viewSwitcher.addEventListener('click', function (event) {
+    var btn = event.target.closest('[data-view-mode]');
+    if (!btn || btn.dataset.viewMode === state.viewMode) return;
+    state.viewMode = btn.dataset.viewMode;
+    writeStore(VIEW_MODE_KEY, state.viewMode);
+    applyViewMode();
+  });
+
   /* ---------- Scroll spy ---------- */
   function setupScrollSpy() {
     if (observer) observer.disconnect();
@@ -1007,6 +1194,7 @@
       closeRoleMenu();
       if (!els.roleModal.hidden) closeRoleForm();
       if (!els.mergedModal.hidden) closeMergedForm();
+      if (!els.exportImageModal.hidden) closeExportModal();
     }
   });
 
@@ -1044,6 +1232,368 @@
     showToast('已导出 ' + payload.roles.length + ' 个角色的数据');
   }
 
+  /* ---------- Image export (3840 × 2160) ---------- */
+  function exportItemKey(item) {
+    return isMergedId(item.mergedId) ? item.mergedId : 'id:' + item.id;
+  }
+
+  function exportItemOwned(item) {
+    var ids = state.mergedGroups[exportItemKey(item)] || [item.id];
+    return ids.some(function (id) { return !!state.owned[id]; });
+  }
+
+  function exportItemsInOrder() {
+    var items = [];
+    var seen = {};
+    view.sections.forEach(function (section) {
+      section.groups.forEach(function (group) {
+        group.items.forEach(function (item) {
+          var key = exportItemKey(item);
+          if (seen[key]) return;
+          seen[key] = true;
+          items.push(item);
+        });
+      });
+    });
+    return items;
+  }
+
+  function loadImage(src, crossOrigin) {
+    return new Promise(function (resolve, reject) {
+      var img = new Image();
+      if (crossOrigin) img.crossOrigin = crossOrigin;
+      img.onload = function () { resolve(img); };
+      img.onerror = function () { reject(new Error('图片加载失败')); };
+      img.src = src;
+    });
+  }
+
+  function preloadImages(urls, crossOrigin, onProgress) {
+    var results = {};
+    return new Promise(function (resolve) {
+      if (!urls.length) { resolve(results); return; }
+      var index = 0;
+      var done = 0;
+      function next() {
+        if (index >= urls.length) {
+          if (done === urls.length) resolve(results);
+          return;
+        }
+        var url = urls[index++];
+        loadImage(url, crossOrigin).then(function (img) { results[url] = img; })
+          .catch(function () { results[url] = null; })
+          .then(function () {
+            done++;
+            if (onProgress) onProgress(done, urls.length);
+            next();
+          });
+      }
+      for (var i = 0; i < Math.min(12, urls.length); i++) next();
+    });
+  }
+
+  function roundRectPath(ctx, x, y, w, h, r) {
+    var radius = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + radius, y);
+    ctx.arcTo(x + w, y, x + w, y + h, radius);
+    ctx.arcTo(x + w, y + h, x, y + h, radius);
+    ctx.arcTo(x, y + h, x, y, radius);
+    ctx.arcTo(x, y, x + w, y, radius);
+    ctx.closePath();
+  }
+
+  function fitCanvasText(ctx, text, maxWidth) {
+    text = String(text == null ? '' : text);
+    if (ctx.measureText(text).width <= maxWidth) return text;
+    var ellipsis = '…';
+    var low = 0;
+    var high = text.length;
+    while (low < high) {
+      var mid = Math.ceil((low + high) / 2);
+      if (ctx.measureText(text.slice(0, mid) + ellipsis).width <= maxWidth) low = mid;
+      else high = mid - 1;
+    }
+    return text.slice(0, low) + ellipsis;
+  }
+
+  function drawPlaceholderIcon(ctx, x, y, size, owned) {
+    ctx.save();
+    ctx.setLineDash([4, 4]);
+    ctx.strokeStyle = owned ? '#cfccc0' : '#dedcd4';
+    ctx.lineWidth = 2;
+    roundRectPath(ctx, x + 1, y + 1, size - 2, size - 2, 6);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = owned ? '#98968c' : '#cfccc0';
+    ctx.font = '24px "Microsoft YaHei", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('?', x + size / 2, y + size / 2);
+    ctx.restore();
+  }
+
+  function drawExportCard(ctx, items, role, images, sectImage, ownedCount) {
+    var margin = 48;
+    var headerH = 180;
+    var footerH = 96;
+    var font = '"Microsoft YaHei", "PingFang SC", sans-serif';
+
+    ctx.clearRect(0, 0, EXPORT_W, EXPORT_H);
+    ctx.fillStyle = '#f7f6f2';
+    ctx.fillRect(0, 0, EXPORT_W, EXPORT_H);
+
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, EXPORT_W, headerH);
+    ctx.fillStyle = '#e2e0d7';
+    ctx.fillRect(0, headerH - 2, EXPORT_W, 2);
+
+    var badgeX = margin;
+    var badgeY = 42;
+    var badgeSize = 96;
+    roundRectPath(ctx, badgeX, badgeY, badgeSize, badgeSize, 18);
+    ctx.fillStyle = '#e8f1ed';
+    ctx.fill();
+    if (sectImage) {
+      ctx.drawImage(sectImage, badgeX + 8, badgeY + 8, badgeSize - 16, badgeSize - 16);
+    } else {
+      ctx.fillStyle = '#3c6e5e';
+      ctx.font = '600 40px ' + font;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(role.sect ? role.sect.slice(0, 1) : '剑', badgeX + badgeSize / 2, badgeY + badgeSize / 2);
+    }
+
+    var titleX = margin + badgeSize + 24;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+    ctx.fillStyle = '#26251f';
+    ctx.font = '600 46px ' + font;
+    ctx.fillText('秘境特殊掉落', titleX, 88);
+    ctx.fillStyle = '#6e6c62';
+    ctx.font = '24px ' + font;
+    ctx.fillText('剑网3 · 挂件图鉴 · 收集进度', titleX, 132);
+
+    var roleX = 1000;
+    ctx.fillStyle = '#98968c';
+    ctx.font = '22px ' + font;
+    ctx.fillText('角色', roleX, 72);
+    ctx.fillStyle = '#26251f';
+    ctx.font = '600 36px ' + font;
+    ctx.fillText(role.name || '未命名角色', roleX, 116);
+    ctx.fillStyle = '#6e6c62';
+    ctx.font = '22px ' + font;
+    ctx.fillText((role.sect ? role.sect + ' · ' : '') + (role.server || '未设置区服'), roleX, 152);
+
+    var total = items.length;
+    var percent = total ? Math.round(ownedCount / total * 100) : 0;
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#3c6e5e';
+    ctx.font = '600 48px ' + font;
+    ctx.fillText(ownedCount + ' / ' + total, EXPORT_W - margin, 82);
+    ctx.fillStyle = '#6e6c62';
+    ctx.font = '24px ' + font;
+    ctx.fillText('已获得 · ' + percent + '%', EXPORT_W - margin, 122);
+    ctx.textAlign = 'left';
+
+    var barX = EXPORT_W - margin - 1000;
+    var barY = 142;
+    var barW = 1000;
+    var barH = 14;
+    roundRectPath(ctx, barX, barY, barW, barH, barH / 2);
+    ctx.fillStyle = '#e8f1ed';
+    ctx.fill();
+    if (ownedCount > 0 && total > 0) {
+      roundRectPath(ctx, barX, barY, Math.max(barH, barW * ownedCount / total), barH, barH / 2);
+      ctx.fillStyle = '#3c6e5e';
+      ctx.fill();
+    }
+
+    var gridX = margin;
+    var gridY = headerH + 30;
+    var gridW = EXPORT_W - margin * 2;
+    var gridH = EXPORT_H - gridY - footerH;
+    var cellW = gridW / EXPORT_COLS;
+    var cellH = gridH / EXPORT_ROWS;
+    var iconSize = 52;
+
+    items.forEach(function (item, index) {
+      if (index >= EXPORT_COLS * EXPORT_ROWS) return;
+      var col = index % EXPORT_COLS;
+      var row = Math.floor(index / EXPORT_COLS);
+      var x = gridX + col * cellW;
+      var y = gridY + row * cellH;
+      var owned = exportItemOwned(item);
+
+      roundRectPath(ctx, x + 3, y + 3, cellW - 6, cellH - 6, 10);
+      ctx.fillStyle = owned ? '#ffffff' : '#f0efea';
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = owned ? '#cfe0d7' : '#e4e2da';
+      ctx.stroke();
+
+      var iconX = x + (cellW - iconSize) / 2;
+      var iconY = y + 6;
+      var iconUrl = item.iconId
+        ? 'https://icon.jx3box.com/icon/' + encodeURIComponent(item.iconId) + '.png'
+        : '';
+      var img = iconUrl ? images[iconUrl] : null;
+      if (img) {
+        ctx.save();
+        if (!owned) {
+          if ('filter' in ctx) ctx.filter = 'grayscale(1) opacity(0.35)';
+          else ctx.globalAlpha = 0.3;
+        }
+        ctx.drawImage(img, iconX, iconY, iconSize, iconSize);
+        ctx.restore();
+      } else {
+        drawPlaceholderIcon(ctx, iconX, iconY, iconSize, owned);
+      }
+
+      ctx.fillStyle = owned ? '#26251f' : '#98968c';
+      ctx.font = '17px ' + font;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'alphabetic';
+      var label = (item.star ? '★' : '') + item.name;
+      ctx.fillText(fitCanvasText(ctx, label, cellW - 16), x + cellW / 2, y + cellH - 10);
+    });
+
+    var footerY = EXPORT_H - footerH;
+    ctx.fillStyle = '#e2e0d7';
+    ctx.fillRect(0, footerY, EXPORT_W, 2);
+    ctx.fillStyle = '#6e6c62';
+    ctx.font = '22px ' + font;
+    ctx.textAlign = 'left';
+    ctx.fillText('秘境特殊掉落 · 剑网3挂件图鉴', margin, footerY + 48);
+    ctx.fillStyle = '#98968c';
+    ctx.font = '20px ' + font;
+    ctx.textAlign = 'right';
+    var source = /^https?:/.test(window.location.protocol) ? window.location.href : '本地页面';
+    ctx.fillText('来源：' + fitCanvasText(ctx, source, 1600), EXPORT_W - margin, footerY + 48);
+  }
+
+  function closeExportModal() {
+    exportGeneration++;
+    exportBusy = false;
+    els.exportImageModal.hidden = true;
+    els.downloadExportImageBtn.disabled = true;
+  }
+
+  function openExportModal() {
+    if (exportBusy) return;
+    exportBusy = true;
+    var generation = ++exportGeneration;
+    exportFullCanvas = null;
+    els.downloadExportImageBtn.disabled = true;
+    els.exportStatus.textContent = '准备生成…';
+    els.exportImageModal.hidden = false;
+
+    var items = exportItemsInOrder();
+    var role = currentRole() || {};
+    if (items.length > EXPORT_COLS * EXPORT_ROWS) {
+      showToast('条目超过 ' + (EXPORT_COLS * EXPORT_ROWS) + '，图片仅展示前 ' + (EXPORT_COLS * EXPORT_ROWS) + ' 项');
+    }
+
+    var iconUrls = {};
+    items.forEach(function (item) {
+      if (item.iconId) iconUrls['https://icon.jx3box.com/icon/' + encodeURIComponent(item.iconId) + '.png'] = true;
+    });
+    var urls = Object.keys(iconUrls);
+    var sectUrl = role.sect && window.SECT_ICON_DATA ? (window.SECT_ICON_DATA[role.sect] || '') : '';
+    var totalJobs = urls.length + (sectUrl ? 1 : 0);
+    var doneJobs = 0;
+    function tick() {
+      doneJobs++;
+      if (generation === exportGeneration) {
+        els.exportStatus.textContent = '正在加载图标 ' + doneJobs + ' / ' + totalJobs + '…';
+      }
+    }
+
+    preloadImages(urls, 'anonymous', tick).then(function (images) {
+      if (generation !== exportGeneration) return null;
+      return preloadImages(sectUrl ? [sectUrl] : [], null, tick).then(function (sectImages) {
+        if (generation !== exportGeneration) return null;
+        els.exportStatus.textContent = '正在绘制图片…';
+        return new Promise(function (resolve) { setTimeout(resolve, 0); }).then(function () {
+          if (generation !== exportGeneration) return null;
+          var canvas = document.createElement('canvas');
+          canvas.width = EXPORT_W;
+          canvas.height = EXPORT_H;
+          var ctx = canvas.getContext('2d');
+          var ownedCount = items.reduce(function (n, item) { return n + (exportItemOwned(item) ? 1 : 0); }, 0);
+          exportLastContext = { items: items, role: role, ownedCount: ownedCount };
+          drawExportCard(ctx, items, role, images, sectUrl ? sectImages[sectUrl] : null, ownedCount);
+
+          var preview = els.exportPreviewCanvas;
+          var pctx = preview.getContext('2d');
+          pctx.clearRect(0, 0, preview.width, preview.height);
+          pctx.drawImage(canvas, 0, 0, preview.width, preview.height);
+
+          exportFullCanvas = canvas;
+          exportBusy = false;
+          els.downloadExportImageBtn.disabled = false;
+          els.exportStatus.textContent = '已生成：' + items.length + ' 项，已获得 ' + ownedCount + ' 项。点击「下载 PNG」保存。';
+          return null;
+        });
+      });
+    }).catch(function (e) {
+      if (generation !== exportGeneration) return;
+      exportBusy = false;
+      els.exportStatus.textContent = '生成失败：' + (e && e.message ? e.message : '未知错误');
+      showToast('图片生成失败');
+    });
+  }
+
+  function downloadExportImage() {
+    if (!exportFullCanvas) return;
+    els.downloadExportImageBtn.disabled = true;
+    function saveBlob(blob) {
+      if (!blob) {
+        els.downloadExportImageBtn.disabled = false;
+        showToast('导出失败，请重试');
+        return;
+      }
+      try {
+        var url = URL.createObjectURL(blob);
+        var role = currentRole() || {};
+        var safeName = (role.name || '角色').replace(/[\\/:*?"<>|]/g, '_');
+        var link = document.createElement('a');
+        link.href = url;
+        link.download = 'jx3-lootbook-' + safeName + '-' + new Date().toISOString().slice(0, 10) + '.png';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+        showToast('图片已导出');
+      } catch (e) {
+        showToast('导出失败：' + (e && e.message ? e.message : '浏览器不支持'));
+      }
+      els.downloadExportImageBtn.disabled = false;
+    }
+    try {
+      exportFullCanvas.toBlob(saveBlob, 'image/png');
+    } catch (e) {
+      var message = String(e && e.message ? e.message : e);
+      if (/taint|security/i.test(message) && exportLastContext) {
+        /* 某些浏览器在 file:// 下仍会污染画布：降级为无图标版本再试一次。 */
+        var plain = document.createElement('canvas');
+        plain.width = EXPORT_W;
+        plain.height = EXPORT_H;
+        drawExportCard(plain.getContext('2d'), exportLastContext.items, exportLastContext.role, {}, null, exportLastContext.ownedCount);
+        exportFullCanvas = plain;
+        els.exportStatus.textContent = '已改用无图标版本生成，点击「下载 PNG」保存。';
+        try {
+          plain.toBlob(saveBlob, 'image/png');
+          return;
+        } catch (e2) {
+          message = String(e2 && e2.message ? e2.message : e2);
+        }
+      }
+      els.downloadExportImageBtn.disabled = false;
+      showToast('导出失败：' + message);
+    }
+  }
+
   function parseImport(text) {
     var data;
     try { data = JSON.parse(text); } catch (e) { throw new Error('不是有效的 JSON 文件'); }
@@ -1075,6 +1625,13 @@
   }
 
   els.exportBtn.addEventListener('click', exportData);
+  els.exportImageBtn.addEventListener('click', openExportModal);
+  els.closeExportImageBtn.addEventListener('click', closeExportModal);
+  els.cancelExportImageBtn.addEventListener('click', closeExportModal);
+  els.exportImageModal.addEventListener('click', function (event) {
+    if (event.target === els.exportImageModal) closeExportModal();
+  });
+  els.downloadExportImageBtn.addEventListener('click', downloadExportImage);
   els.importBtn.addEventListener('click', function () { els.importFile.click(); });
   els.importFile.addEventListener('change', function () {
     var file = els.importFile.files && els.importFile.files[0];
