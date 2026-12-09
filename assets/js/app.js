@@ -33,7 +33,8 @@
     pendingMergedId: null,
     mergedGroups: {},
     viewMode: 'dual',
-    pendingCount: 0
+    pendingCount: 0,
+    pendingImport: null
   };
 
   var els = {
@@ -92,7 +93,13 @@
     cancelExportImageBtn: document.getElementById('cancelExportImageBtn'),
     downloadExportImageBtn: document.getElementById('downloadExportImageBtn'),
     exportPreviewCanvas: document.getElementById('exportPreviewCanvas'),
-    exportStatus: document.getElementById('exportStatus')
+    exportStatus: document.getElementById('exportStatus'),
+    importModal: document.getElementById('importModal'),
+    importSummary: document.getElementById('importSummary'),
+    importRoleList: document.getElementById('importRoleList'),
+    closeImportBtn: document.getElementById('closeImportModalBtn'),
+    cancelImportBtn: document.getElementById('cancelImportBtn'),
+    confirmImportBtn: document.getElementById('confirmImportBtn')
   };
 
   var EXPORT_W = 3840;
@@ -1195,6 +1202,7 @@
       if (!els.roleModal.hidden) closeRoleForm();
       if (!els.mergedModal.hidden) closeMergedForm();
       if (!els.exportImageModal.hidden) closeExportModal();
+      if (!els.importModal.hidden) closeImportModal();
     }
   });
 
@@ -1594,6 +1602,118 @@
     }
   }
 
+  function roleKey(role) {
+    return [role.sect || '', role.name || '', role.server || ''].join('\u0001');
+  }
+
+  function cloneMap(obj) {
+    var out = {};
+    Object.keys(obj || {}).forEach(function (key) { out[key] = obj[key]; });
+    return out;
+  }
+
+  /* 同一「门派+角色名+区服」的多个导入条目先合成一份快照 */
+  function collectImportRoles(roles) {
+    var groups = {};
+    var order = [];
+    roles.forEach(function (role) {
+      var key = roleKey(role);
+      if (!groups[key]) {
+        groups[key] = {
+          key: key,
+          sect: role.sect || '',
+          name: role.name || '',
+          server: role.server || '',
+          owned: {},
+          notes: {}
+        };
+        order.push(key);
+      }
+      var target = groups[key];
+      Object.keys(role.owned).forEach(function (id) { target.owned[id] = true; });
+      Object.keys(role.notes).forEach(function (id) { target.notes[id] = role.notes[id]; });
+    });
+    return order.map(function (key) { return groups[key]; });
+  }
+
+  function buildImportPlan(roles) {
+    var localByKey = {};
+    state.profiles.roles.forEach(function (role) {
+      var key = roleKey(role);
+      if (!localByKey[key]) localByKey[key] = role;
+    });
+    return collectImportRoles(roles).map(function (incoming) {
+      return { incoming: incoming, local: localByKey[incoming.key] || null, mode: 'merge' };
+    });
+  }
+
+  function openImportModal(plan) {
+    state.pendingImport = plan;
+    var matched = plan.filter(function (item) { return !!item.local; }).length;
+    var added = plan.length - matched;
+    els.importSummary.textContent = '文件含 ' + plan.length + ' 个角色：新增 ' + added + ' 个，与本地同名 ' + matched +
+      ' 个（可逐个选择合并或覆盖）。本地其余角色不受影响，当前角色保持不变。';
+    els.importRoleList.innerHTML = plan.map(function (item, index) {
+      var incoming = item.incoming;
+      var meta = (incoming.sect ? incoming.sect + ' · ' : '') + (incoming.server || '未填区服');
+      var counts = Object.keys(incoming.owned).length + ' 件已获得 / ' + Object.keys(incoming.notes).length + ' 条备注';
+      var action = item.local
+        ? '<div class="import-role-choice">' +
+            '<label><input type="radio" name="import-mode-' + index + '" value="merge" checked> 合并（保留本地，同键备注以导入为准）</label>' +
+            '<label><input type="radio" name="import-mode-' + index + '" value="overwrite"> 覆盖（按导入快照替换）</label>' +
+          '</div>'
+        : '<span class="import-role-badge">新增</span>';
+      return '<div class="import-role-item" data-import-index="' + index + '">' +
+        '<div class="import-role-name">' + escapeHtml(incoming.name || '未命名角色') +
+          ' <span class="import-role-meta">' + escapeHtml(meta) + ' · ' + counts + '</span></div>' +
+        action + '</div>';
+    }).join('');
+    els.importModal.hidden = false;
+  }
+
+  function closeImportModal() {
+    els.importModal.hidden = true;
+    state.pendingImport = null;
+  }
+
+  function applyImport() {
+    var plan = state.pendingImport;
+    if (!plan) return;
+    var added = 0;
+    var merged = 0;
+    var overwritten = 0;
+    plan.forEach(function (item, index) {
+      if (!item.local) {
+        var role = newRole(item.incoming.sect, item.incoming.name, item.incoming.server);
+        role.owned = cloneMap(item.incoming.owned);
+        role.notes = cloneMap(item.incoming.notes);
+        state.profiles.roles.push(role);
+        added++;
+        return;
+      }
+      var checked = els.importRoleList.querySelector('input[name="import-mode-' + index + '"]:checked');
+      var mode = checked ? checked.value : 'merge';
+      if (mode === 'overwrite') {
+        item.local.owned = cloneMap(item.incoming.owned);
+        item.local.notes = cloneMap(item.incoming.notes);
+        overwritten++;
+      } else {
+        Object.keys(item.incoming.owned).forEach(function (id) { item.local.owned[id] = true; });
+        Object.keys(item.incoming.notes).forEach(function (id) { item.local.notes[id] = item.incoming.notes[id]; });
+        merged++;
+      }
+    });
+    var active = currentRole();
+    state.owned = active.owned;
+    state.notes = active.notes;
+    expandOwnedGroups();
+    saveProfiles();
+    renderRoleUI();
+    syncProgressUI();
+    closeImportModal();
+    showToast('导入完成：新增 ' + added + ' 个，合并 ' + merged + ' 个，覆盖 ' + overwritten + ' 个');
+  }
+
   function parseImport(text) {
     var data;
     try { data = JSON.parse(text); } catch (e) { throw new Error('不是有效的 JSON 文件'); }
@@ -1640,16 +1760,7 @@
     reader.onload = function () {
       try {
         var parsed = parseImport(String(reader.result));
-        if (!window.confirm('导入将覆盖本机所有角色的勾选与备注，确定继续吗？')) return;
-        state.profiles = parsed;
-        var role = currentRole();
-        state.owned = role.owned;
-        state.notes = role.notes;
-        expandOwnedGroups();
-        saveProfiles();
-        renderRoleUI();
-        syncProgressUI();
-        showToast('导入成功：' + parsed.roles.length + ' 个角色');
+        openImportModal(buildImportPlan(parsed.roles));
       } catch (e) {
         showToast('导入失败：' + (e && e.message ? e.message : '文件格式错误'));
       }
@@ -1661,6 +1772,15 @@
     };
     reader.readAsText(file, 'utf-8');
   });
+  els.closeImportBtn.addEventListener('click', function () {
+    closeImportModal();
+    els.importFile.value = '';
+  });
+  els.cancelImportBtn.addEventListener('click', function () {
+    closeImportModal();
+    els.importFile.value = '';
+  });
+  els.confirmImportBtn.addEventListener('click', applyImport);
 
   /* ---------- Boot ---------- */
   buildIndex();

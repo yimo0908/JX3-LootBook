@@ -151,6 +151,21 @@
     </div>
   </div>
 
+  <div class="modal" id="importModal" hidden>
+    <div class="modal-card import-modal-card" role="dialog" aria-modal="true" aria-labelledby="importModalTitle">
+      <div class="modal-head">
+        <h2 id="importModalTitle">导入进度</h2>
+        <button class="icon-btn" id="closeImportModalBtn" type="button" aria-label="关闭">×</button>
+      </div>
+      <p class="import-summary" id="importSummary"></p>
+      <div class="import-role-list" id="importRoleList"></div>
+      <div class="modal-foot">
+        <button class="text-btn" id="cancelImportBtn" type="button">取消</button>
+        <button class="primary-btn" id="confirmImportBtn" type="button">确认导入</button>
+      </div>
+    </div>
+  </div>
+
   <div class="modal" id="mergedIdModal" hidden>
     <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="mergedIdModalTitle">
       <div class="modal-head">
