@@ -119,7 +119,8 @@ def main() -> None:
 
     # Preserve the hand-written header comment above the assignment.
     text = MANUAL.read_text(encoding="utf-8")
-    prefix = text.split("window.MANUAL_LOOT_DATA =", 1)[0]
+    # 只切真实赋值语句，避免匹配到文件头注释里的示例。
+    prefix = text.split("\nwindow.MANUAL_LOOT_DATA =", 1)[0] + "\n"
     payload = json.dumps(manual, ensure_ascii=False, indent=2)
     MANUAL.write_text(prefix + "window.MANUAL_LOOT_DATA = " + payload + ";\n", encoding="utf-8")
 

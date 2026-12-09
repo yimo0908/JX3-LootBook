@@ -11,13 +11,13 @@ window.LOOT_DATA = {
     "title": "秘境特殊掉落",
     "subtitle": "剑网3 · 挂件图鉴",
     "source": "assets/js/data.js / assets/js/manual-data.js",
-    "generated": "2026-12-04 17:53",
+    "generated": "2026-12-09 18:57",
     "counts": {
-      "sourceRowsMain": 279,
+      "sourceRowsMain": 288,
       "sourceRowsSide": 10,
-      "items": 367,
+      "items": 376,
       "variants": 66,
-      "starred": 31,
+      "starred": 33,
       "sections": 11
     }
   },
@@ -1052,6 +1052,29 @@ window.LOOT_DATA = {
             {"id": 375, "mergedId": "8_45593", "name": "溯游", "star": false, "variant": false, "note": "", "boss": "瓦赫拉", "part": "背部", "iconId": 25440}
           ],
           "mode": "party"
+        },
+        {
+          "id": "v8-g12",
+          "title": "阆风悬城",
+          "mode": "raid",
+          "items": [
+            {"id": 376, "mergedId": "8_45868", "name": "妄念", "star": false, "variant": false, "note": "", "boss": "笑妆娘", "part": "腰部", "iconId": 27461},
+            {"id": 377, "mergedId": "8_45869", "name": "锁心翎", "star": false, "variant": false, "note": "", "boss": "唐醉", "part": "头饰", "iconId": 27452},
+            {"id": 378, "mergedId": "8_45870", "name": "风雅劫", "star": false, "variant": false, "note": "", "boss": "柳公子", "part": "头饰", "iconId": 27453},
+            {"id": 379, "mergedId": "8_45871", "name": "孤狼之牙", "star": true, "variant": false, "note": "", "boss": "阿史那承庆", "part": "背部", "iconId": 27466},
+            {"id": 380, "mergedId": "8_49140", "name": "须罗傀", "star": false, "variant": false, "note": "", "boss": "唐怀仁", "part": "坐骑", "iconId": 27471}
+          ]
+        },
+        {
+          "id": "v8-g13",
+          "title": "阆风悬城·元心殿",
+          "mode": "raid",
+          "items": [
+            {"id": 381, "mergedId": "8_36060", "name": "衡·羲和", "star": false, "variant": false, "note": "", "boss": "鲁念雪", "part": "宠物", "iconId": 27578},
+            {"id": 382, "mergedId": "8_36061", "name": "衡·望舒", "star": false, "variant": false, "note": "", "boss": "鲁念雪", "part": "宠物", "iconId": 27579},
+            {"id": 383, "mergedId": "8_49154", "name": "浑天行", "star": false, "variant": false, "note": "", "boss": "千机源枢", "part": "坐骑", "iconId": 27591},
+            {"id": 384, "mergedId": "8_45962", "name": "三相枢", "star": true, "variant": false, "note": "", "boss": "千机源枢", "part": "腰部", "iconId": 27590}
+          ]
         }
       ]
     },
@@ -1144,11 +1167,11 @@ window.LOOT_DATA = {
           "id": "anniv-g1",
           "title": "普通秘境",
           "items": [
-            {"id": 346, "mergedId": "8_25259", "name": "忆兮·从来不用", "star": false, "variant": false, "note": "", "boss": "普通荻花宫前山·卫栖梧", "part": "", "iconId": 12029},
-            {"id": 347, "mergedId": "8_25255", "name": "忆兮·朱琉璃弁天", "star": false, "variant": false, "note": "", "boss": "普通日轮山城·源明雅", "part": "", "iconId": 12025},
-            {"id": 348, "mergedId": "8_25261", "name": "忆兮·日影天宇姬神", "star": false, "variant": false, "note": "", "boss": "普通日轮山城·八岐大蛇", "part": "", "iconId": 12031},
-            {"id": 349, "mergedId": "8_25257", "name": "忆兮·城守铁龙斧", "star": false, "variant": false, "note": "", "boss": "普通风雨稻香村·殷不为", "part": "", "iconId": 12027},
-            {"id": 350, "mergedId": "8_25263", "name": "忆兮·贪眼黑狼刀", "star": false, "variant": false, "note": "", "boss": "普通风雨稻香村·秦雷", "part": "", "iconId": 12032}
+            {"id": 346, "mergedId": "8_25259", "name": "忆兮·从来不用", "star": false, "variant": false, "note": "", "boss": "普通荻花宫前山·卫栖梧", "part": "背部", "iconId": 12029},
+            {"id": 347, "mergedId": "8_25255", "name": "忆兮·朱琉璃弁天", "star": false, "variant": false, "note": "", "boss": "普通日轮山城·源明雅", "part": "背部", "iconId": 12025},
+            {"id": 348, "mergedId": "8_25261", "name": "忆兮·日影天宇姬神", "star": false, "variant": false, "note": "", "boss": "普通日轮山城·八岐大蛇", "part": "背部", "iconId": 12031},
+            {"id": 349, "mergedId": "8_25257", "name": "忆兮·城守铁龙斧", "star": false, "variant": false, "note": "", "boss": "普通风雨稻香村·殷不为", "part": "背部", "iconId": 12027},
+            {"id": 350, "mergedId": "8_25263", "name": "忆兮·贪眼黑狼刀", "star": false, "variant": false, "note": "", "boss": "普通风雨稻香村·秦雷", "part": "背部", "iconId": 12032}
           ],
           "mode": "party"
         },
@@ -1156,11 +1179,11 @@ window.LOOT_DATA = {
           "id": "anniv-g2",
           "title": "英雄荻花前山、英雄日轮山城、英雄天子峰、英雄风雨稻香村",
           "items": [
-            {"id": 351, "mergedId": "8_25260", "name": "忆兮·飞星流彩", "star": false, "variant": false, "note": "", "boss": "全首领", "part": "", "iconId": 12030},
-            {"id": 352, "mergedId": "8_25262", "name": "忆兮·黛雪剑", "star": false, "variant": false, "note": "", "boss": "全首领", "part": "", "iconId": 12033},
-            {"id": 353, "mergedId": "8_25258", "name": "忆兮·盘龙齐眉棍", "star": false, "variant": false, "note": "", "boss": "全首领", "part": "", "iconId": 12028},
-            {"id": 354, "mergedId": "8_25256", "name": "忆兮·横江锁", "star": false, "variant": false, "note": "", "boss": "全首领", "part": "", "iconId": 12026},
-            {"id": 355, "mergedId": "8_25254", "name": "忆兮·猿骨笛", "star": false, "variant": false, "note": "", "boss": "全首领", "part": "", "iconId": 12024}
+            {"id": 351, "mergedId": "8_25260", "name": "忆兮·飞星流彩", "star": false, "variant": false, "note": "", "boss": "全首领", "part": "背部", "iconId": 12030},
+            {"id": 352, "mergedId": "8_25262", "name": "忆兮·黛雪剑", "star": false, "variant": false, "note": "", "boss": "全首领", "part": "背部", "iconId": 12033},
+            {"id": 353, "mergedId": "8_25258", "name": "忆兮·盘龙齐眉棍", "star": false, "variant": false, "note": "", "boss": "全首领", "part": "背部", "iconId": 12028},
+            {"id": 354, "mergedId": "8_25256", "name": "忆兮·横江锁", "star": false, "variant": false, "note": "", "boss": "全首领", "part": "背部", "iconId": 12026},
+            {"id": 355, "mergedId": "8_25254", "name": "忆兮·猿骨笛", "star": false, "variant": false, "note": "", "boss": "全首领", "part": "背部", "iconId": 12024}
           ],
           "mode": "party"
         }
