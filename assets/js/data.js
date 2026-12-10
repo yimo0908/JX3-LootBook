@@ -11,11 +11,11 @@ window.LOOT_DATA = {
     "title": "秘境特殊掉落",
     "subtitle": "剑网3 · 挂件图鉴",
     "source": "assets/js/data.js / assets/js/manual-data.js",
-    "generated": "2026-12-09 18:57",
+    "generated": "2026-12-10 18:26",
     "counts": {
-      "sourceRowsMain": 288,
+      "sourceRowsMain": 289,
       "sourceRowsSide": 10,
-      "items": 376,
+      "items": 377,
       "variants": 66,
       "starred": 33,
       "sections": 11
@@ -992,7 +992,8 @@ window.LOOT_DATA = {
             {"id": 318, "mergedId": "8_37099", "name": "络墨璃竹镜", "star": false, "variant": false, "note": "", "boss": "芭德", "part": "眼饰", "iconId": 23323},
             {"id": 319, "mergedId": "5_76883", "name": "点春晴", "star": false, "variant": false, "note": "仅10人普通与25人英雄竞速", "boss": "芭德", "part": "外装", "iconId": 23806},
             {"id": 320, "mergedId": "5_76908", "name": "风舞者", "star": false, "variant": false, "note": "仅25人英雄竞速", "boss": "芭德", "part": "称号", "iconId": 1241},
-            {"id": 321, "mergedId": "8_37347", "name": "定风珠", "star": false, "variant": false, "note": "仅25人英雄竞速", "boss": "芭德", "part": "腰部", "iconId": 23807}
+            {"id": 321, "mergedId": "8_37347", "name": "定风珠", "star": false, "variant": false, "note": "仅25人英雄竞速", "boss": "芭德", "part": "腰部", "iconId": 23807},
+            {"id": 385, "mergedId": "10_1825", "name": "霸气外露", "star": false, "variant": false, "note": "", "boss": "洛耀阳", "part": "家具", "iconId": 13471}
           ],
           "mode": "raid"
         },
