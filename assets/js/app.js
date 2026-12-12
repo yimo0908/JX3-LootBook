@@ -506,7 +506,7 @@
       '<div class="group-head">' +
         '<button type="button" class="group-toggle" aria-expanded="true">' +
           '<h3>' + highlight(group.title, state.query).replace(/\n/g, '<br>') + '</h3>' + pendingBadge +
-          '<span class="count">' + group.items.length + '</span>' +
+          '<span class="count">' + groupVisibleCount(group) + '</span>' +
           '<span class="chevron">⌄</span>' +
         '</button>' +
       '</div>' +
@@ -532,7 +532,7 @@
       });
     }
     els.sections.innerHTML = view.sections.map(function (section, index) {
-      var count = section.groups.reduce(function (n, g) { return n + g.items.length; }, 0);
+      var count = sectionVisibleCount(section);
       var bodyHtml;
       if (state.viewMode === 'dual') {
         var raid = section.groups.filter(function (g) { return g.mode === 'raid'; });
@@ -556,7 +556,7 @@
     }).join('');
 
     els.toc.innerHTML = view.sections.map(function (section) {
-      var count = section.groups.reduce(function (n, g) { return n + g.items.length; }, 0);
+      var count = sectionVisibleCount(section);
       return '<a href="#' + escapeHtml(section.id) + '" data-toc="' + escapeHtml(section.id) + '">' +
         '<span>' + escapeHtml(section.title) + '</span><span class="toc-count">' + count + '</span></a>';
     }).join('');
@@ -570,9 +570,10 @@
     els.partFilters.innerHTML = Object.keys(parts).map(function (p) {
       return '<button class="chip" type="button" data-part="' + escapeHtml(p) + '">' + escapeHtml(p) + '</button>';
     }).join('');
-    els.lead.textContent = '共 ' + totalCount() + ' 件挂件条目（含 ' + view.meta.counts.variants + ' 件改款）。勾选与我的备注按角色分别保存在本机，可导入导出。';
+    els.lead.textContent = '共 ' + totalCount() + ' 件挂件条目（含 ' + view.meta.counts.variants + ' 件改款和全部门派的所有武技殊影图）。勾选与我的备注按角色分别保存在本机，可导入导出。';
     els.sourceNote.textContent = '生成时间：' + view.meta.generated;
     updateProgress();
+    updateSectCounts();
     updatePendingUI();
     applyViewMode();
     restoreCollapse();
@@ -685,10 +686,21 @@
   }
 
   function updateProgress() {
-    var total = Object.keys(state.mergedGroups).length || totalCount();
+    var counted = {};
+    var total = 0;
     var owned = 0;
-    Object.keys(state.mergedGroups).forEach(function (key) {
-      if (state.mergedGroups[key].some(function (id) { return state.owned[id]; })) owned++;
+    view.sections.forEach(function (s) {
+      s.groups.forEach(function (g) {
+        g.items.forEach(function (item) {
+          if (!roleVisible(item)) return;
+          var key = isMergedId(item.mergedId) ? item.mergedId : 'id:' + item.id;
+          if (counted[key]) return;
+          counted[key] = true;
+          total++;
+          var ids = state.mergedGroups[key] || [item.id];
+          if (ids.some(function (id) { return !!state.owned[id]; })) owned++;
+        });
+      });
     });
     els.progressLabel.textContent = owned + ' / ' + total;
     els.progressFill.style.width = (total ? (owned / total) * 100 : 0) + '%';
@@ -815,7 +827,52 @@
       var haystack = [item.name, item.boss, item.part, item.note, state.notes[item.id] || ''].join(' ').toLowerCase();
       if (haystack.indexOf(state.query.toLowerCase()) === -1) return false;
     }
+    if (!roleVisible(item)) return false;
     return true;
+  }
+
+  /* 角色门派可见性：无 sect 的条目对所有角色可见；有 sect 的只对同门派角色可见。
+     计数与导出共用这一判定，保证数字与实际显示一致。 */
+  function roleVisible(item) {
+    if (!item.sect) return true;
+    var role = currentRole();
+    return !!(role && role.sect && role.sect === item.sect);
+  }
+
+  function groupVisibleCount(group) {
+    var n = 0;
+    group.items.forEach(function (item) { if (roleVisible(item)) n++; });
+    return n;
+  }
+
+  function sectionVisibleCount(section) {
+    var n = 0;
+    section.groups.forEach(function (g) { n += groupVisibleCount(g); });
+    return n;
+  }
+
+  function updateSectCounts() {
+    var sectionMap = {};
+    var groupMap = {};
+    view.sections.forEach(function (s) {
+      sectionMap[s.id] = s;
+      s.groups.forEach(function (g) { groupMap[g.id] = g; });
+    });
+    els.toc.querySelectorAll('[data-toc]').forEach(function (a) {
+      var s = sectionMap[a.getAttribute('data-toc')];
+      var el = a.querySelector('.toc-count');
+      if (s && el) el.textContent = sectionVisibleCount(s);
+    });
+    els.sections.querySelectorAll('.section').forEach(function (secEl) {
+      var s = sectionMap[secEl.getAttribute('data-section')];
+      var el = secEl.querySelector('.section-title-row .count');
+      if (s && el) el.textContent = sectionVisibleCount(s) + ' 件';
+      secEl.querySelectorAll('.group').forEach(function (grpEl) {
+        var g = groupMap[grpEl.getAttribute('data-group')];
+        var c = grpEl.querySelector('.group-toggle .count');
+        if (g && c) c.textContent = groupVisibleCount(g);
+      });
+    });
   }
 
   function applyFilter() {
@@ -860,6 +917,7 @@
     els.resultHint.textContent = state.filtering ? ('匹配 ' + visible + ' / ' + totalCount() + ' 件') : '显示全部 ' + totalCount() + ' 件';
     els.clearSearch.hidden = !state.query;
     syncDualColumns();
+    updateSectCounts();
   }
 
   /* ---------- Events: items ---------- */
@@ -1256,6 +1314,7 @@
     view.sections.forEach(function (section) {
       section.groups.forEach(function (group) {
         group.items.forEach(function (item) {
+          if (!roleVisible(item)) return;
           var key = exportItemKey(item);
           if (seen[key]) return;
           seen[key] = true;
