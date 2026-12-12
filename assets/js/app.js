@@ -103,9 +103,9 @@
   };
 
   var EXPORT_W = 3840;
-  var EXPORT_H = 2160;
+  var EXPORT_H = 2492;
   var EXPORT_COLS = 17;
-  var EXPORT_ROWS = 22;
+  var EXPORT_ROWS = 26;
   var exportBusy = false;
   var exportGeneration = 0;
   var exportFullCanvas = null;
@@ -1298,7 +1298,7 @@
     showToast('已导出 ' + payload.roles.length + ' 个角色的数据');
   }
 
-  /* ---------- Image export (3840 × 2160) ---------- */
+  /* ---------- Image export (3840 × 2492) ---------- */
   function exportItemKey(item) {
     return isMergedId(item.mergedId) ? item.mergedId : 'id:' + item.id;
   }
@@ -1535,8 +1535,7 @@
     ctx.fillStyle = '#98968c';
     ctx.font = '20px ' + font;
     ctx.textAlign = 'right';
-    var source = /^https?:/.test(window.location.protocol) ? window.location.href : '本地页面';
-    ctx.fillText('来源：' + fitCanvasText(ctx, source, 1600), EXPORT_W - margin, footerY + 48);
+    ctx.fillText('来源：JX3-LootBook', EXPORT_W - margin, footerY + 48);
   }
 
   function closeExportModal() {
