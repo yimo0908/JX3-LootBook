@@ -12,6 +12,7 @@
   var LEGACY_NOTES_KEY = 'jx3loot_notes';
   var OVERRIDE_KEY = 'jx3loot_merged_overrides';
   var VIEW_MODE_KEY = 'jx3loot_viewmode';
+  var THEME_KEY = 'jx3loot_theme';
   var COOKIE_DAYS = 365;
 
   var SECTS = ['七秀', '万灵', '万花', '丐帮', '五毒', '凌雪', '刀宗', '唐门', '天策', '少林', '无相', '明教', '段氏', '纯阳', '苍云', '药宗', '蓬莱', '藏剑', '衍天', '长歌', '霸刀'];
@@ -1224,8 +1225,39 @@
     els.toggleAllBtn.textContent = allCollapsed ? '全部展开' : '全部收起';
   }
 
-  document.getElementById('backTopBtn').addEventListener('click', function () {
+  var backTopBtn = document.getElementById('backTopBtn');
+  var backTopTimer = null;
+  function updateBackTopVisibility() {
+    backTopBtn.classList.toggle('is-visible', window.scrollY > 200);
+  }
+  window.addEventListener('scroll', function () {
+    if (backTopTimer) return;
+    backTopTimer = requestAnimationFrame(function () {
+      backTopTimer = null;
+      updateBackTopVisibility();
+    });
+  }, { passive: true });
+  updateBackTopVisibility();
+  backTopBtn.addEventListener('click', function () {
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+
+  /* ---------- Theme toggle ---------- */
+  var themeToggleBtn = document.getElementById('themeToggleBtn');
+  var liquidGlassCSS = document.getElementById('liquidGlassCSS');
+  var themeColorMeta = document.querySelector('meta[name="theme-color"]');
+  function applyTheme(theme) {
+    var isGlass = theme === 'glass';
+    liquidGlassCSS.disabled = !isGlass;
+    themeToggleBtn.textContent = isGlass ? '☀' : '☾';
+    themeColorMeta.setAttribute('content', isGlass ? '#0a0e1a' : '#f7f6f2');
+  }
+  applyTheme(readStore(THEME_KEY) || 'light');
+  themeToggleBtn.addEventListener('click', function () {
+    var current = readStore(THEME_KEY) || 'light';
+    var next = current === 'glass' ? 'light' : 'glass';
+    applyTheme(next);
+    writeStore(THEME_KEY, next);
   });
 
   /* ---------- Events: view mode ---------- */
