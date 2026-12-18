@@ -11,13 +11,13 @@ window.LOOT_DATA = {
     "title": "秘境特殊掉落",
     "subtitle": "剑网3 · 挂件图鉴",
     "source": "assets/js/data.js / assets/js/manual-data.js",
-    "generated": "2026-12-10 18:26",
+    "generated": "2026-12-18 19:25",
     "counts": {
       "sourceRowsMain": 289,
       "sourceRowsSide": 10,
-      "items": 540,
+      "items": 543,
       "variants": 66,
-      "starred": 34,
+      "starred": 36,
       "sections": 12
     }
   },
@@ -1125,6 +1125,16 @@ window.LOOT_DATA = {
             {"id": 372, "mergedId": "8_46127", "name": "众相无我", "star": false, "variant": false, "note": "", "boss": "伊曼·寂夜、伊曼·逐焰", "part": "面部", "iconId": 28255},
             {"id": 373, "mergedId": "8_36076", "name": "炽虎", "star": false, "variant": false, "note": "", "boss": "阿史那承庆", "part": "宠物", "iconId": 28291},
             {"id": 374, "mergedId": "5_90449", "name": "帝煞玄甲", "star": false, "variant": false, "note": "", "boss": "史朝义", "part": "外装", "iconId": 28748}
+          ],
+          "mode": "raid"
+        },
+        {
+          "id": "v10-g6",
+          "title": "浮屠寂庐",
+          "items": [
+            {"id": 549, "mergedId": "8_46208", "name": "离殇", "star": true, "variant": false, "note": "", "boss": "东方未暝", "part": "背部", "iconId": 28948},
+            {"id": 550, "mergedId": "8_46207", "name": "霜礼冰镞", "star": true, "variant": false, "note": "", "boss": "安婉儿", "part": "背部", "iconId": 28947},
+            {"id": 551, "mergedId": "5_91836", "name": "踏清辉", "star": false, "variant": false, "note": "", "boss": "安婉儿", "part": "称号", "iconId": 1241}
           ],
           "mode": "raid"
         }
