@@ -11,11 +11,11 @@ window.LOOT_DATA = {
     "title": "秘境特殊掉落",
     "subtitle": "剑网3 · 挂件图鉴",
     "source": "assets/js/data.js / assets/js/manual-data.js",
-    "generated": "2026-12-18 19:25",
+    "generated": "2026-12-24 20:15",
     "counts": {
       "sourceRowsMain": 289,
       "sourceRowsSide": 10,
-      "items": 543,
+      "items": 545,
       "variants": 66,
       "starred": 36,
       "sections": 12
@@ -1124,7 +1124,9 @@ window.LOOT_DATA = {
             {"id": 371, "mergedId": "8_46126", "name": "天骸", "star": false, "variant": false, "note": "", "boss": "田承嗣", "part": "背部", "iconId": 28254},
             {"id": 372, "mergedId": "8_46127", "name": "众相无我", "star": false, "variant": false, "note": "", "boss": "伊曼·寂夜、伊曼·逐焰", "part": "面部", "iconId": 28255},
             {"id": 373, "mergedId": "8_36076", "name": "炽虎", "star": false, "variant": false, "note": "", "boss": "阿史那承庆", "part": "宠物", "iconId": 28291},
-            {"id": 374, "mergedId": "5_90449", "name": "帝煞玄甲", "star": false, "variant": false, "note": "", "boss": "史朝义", "part": "外装", "iconId": 28748}
+            {"id": 374, "mergedId": "5_90449", "name": "帝煞玄甲", "star": false, "variant": false, "note": "", "boss": "史朝义", "part": "外装", "iconId": 28748},
+            {"id": 552, "mergedId": "10_2329", "name": "镇夜匣", "star": false, "variant": false, "note": "", "boss": "突利和顺", "part": "家具", "iconId": 13482},
+            {"id": 553, "mergedId": "10_2307", "name": "祀牲颅", "star": false, "variant": false, "note": "", "boss": "史朝义", "part": "家具", "iconId": 13466}
           ],
           "mode": "raid"
         },
