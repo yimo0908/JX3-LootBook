@@ -293,6 +293,19 @@ body::after {
 }
 .user-note-input::placeholder { color: var(--text-faint); }
 .user-note-input:focus { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+@media (max-width: 1024px) {
+  .item-table tr.item-row:not(.has-note):not(.is-editing-note) .note-trigger { color: var(--text-faint); }
+  .item-table tr.item-row:not(.has-note):not(.is-editing-note) .note-trigger:hover,
+  .item-table tr.item-row:not(.has-note):not(.is-editing-note) .note-trigger:active {
+    color: var(--accent-bright); background: var(--accent-soft);
+  }
+  .item-table tr.item-row.has-note:not(.is-editing-note) .note-preview { color: var(--text-muted); }
+  .item-table tr.item-row.has-note:not(.is-editing-note) .note-preview:hover,
+  .item-table tr.item-row.has-note:not(.is-editing-note) .note-preview:active {
+    color: var(--text); background: var(--surface);
+  }
+  .note-preview-icon { color: var(--text-faint); }
+}
 .item-name { color: var(--text); }
 .item-name .star { color: var(--gold); }
 .item-name .plain-star { color: var(--gold); }

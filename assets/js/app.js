@@ -598,17 +598,38 @@
     return itemIconHtml(item) + '<span class="item-label">' + itemLabelHtml(item) + '</span>';
   }
 
+  function notePreviewHtml(text, query) {
+    if (!text) return '';
+    return '<span class="note-preview-icon" aria-hidden="true">✎</span><span class="note-preview-text">' + highlight(text, query) + '</span>';
+  }
+
+  function syncRowNoteUI(row, noteText, query) {
+    if (!row) return;
+    var text = noteText || '';
+    row.classList.toggle('has-note', !!text);
+    var preview = row.querySelector('.note-preview');
+    if (preview) {
+      preview.innerHTML = notePreviewHtml(text, query);
+    }
+  }
+
   function itemRow(item) {
     var owned = !!state.owned[item.id];
-    return '<tr data-id="' + item.id + '" class="item-row' + (owned ? ' is-owned' : '') + '">' +
+    var noteText = state.notes[item.id] || '';
+    var hasNote = !!noteText;
+    return '<tr data-id="' + item.id + '" class="item-row' + (owned ? ' is-owned' : '') + (hasNote ? ' has-note' : '') + '">' +
       '<td class="col-owned"><input type="checkbox" class="owned-check" data-id="' + item.id + '"' +
         (owned ? ' checked' : '') + ' aria-label="已获得：' + escapeHtml(item.name) + '"></td>' +
       '<td class="col-name"><span class="item-name">' + itemNameHtml(item) + '</span></td>' +
       '<td class="col-part">' + (item.part ? '<span class="part-tag">' + highlight(item.part, state.query) + '</span>' : '') + '</td>' +
       '<td class="col-boss">' + (item.boss ? highlight(item.boss, state.query) : '') + '</td>' +
       '<td class="col-note">' + (item.note ? '<span class="note-text">' + nl2br(item.note) + '</span>' : '') + '</td>' +
-      '<td class="col-usernote"><input type="text" class="user-note-input" data-id="' + item.id +
-        '" value="' + escapeHtml(state.notes[item.id] || '') + '" placeholder="我的备注" maxlength="200" aria-label="我的备注：' + escapeHtml(item.name) + '"></td>' +
+      '<td class="col-usernote">' +
+        '<button type="button" class="note-trigger" data-action="edit-note" data-id="' + item.id + '" aria-label="添加备注：' + escapeHtml(item.name) + '">+ 备注</button>' +
+        '<button type="button" class="note-preview" data-action="edit-note" data-id="' + item.id + '" aria-label="编辑备注：' + escapeHtml(item.name) + '">' + notePreviewHtml(noteText, state.query) + '</button>' +
+        '<input type="text" class="user-note-input" data-id="' + item.id +
+        '" value="' + escapeHtml(noteText) + '" placeholder="我的备注" maxlength="200" aria-label="我的备注：' + escapeHtml(item.name) + '">' +
+      '</td>' +
     '</tr>';
   }
 
@@ -1061,6 +1082,9 @@
             if (bossEl && item.boss) bossEl.innerHTML = highlight(item.boss, state.query);
             var noteEl = row.querySelector('.note-text');
             if (noteEl && item.note) noteEl.innerHTML = highlight(item.note, state.query).replace(/\n/g, '<br>');
+            if (!row.classList.contains('is-editing-note')) {
+              syncRowNoteUI(row, state.notes[item.id] || '', state.query);
+            }
           }
           if (match) grpVisible++;
         });
@@ -1130,10 +1154,69 @@
     var value = input.value.trim();
     if (value) state.notes[id] = value;
     else delete state.notes[id];
+    var row = input.closest('.item-row');
+    syncRowNoteUI(row, value, state.query);
     var item = findItem(id);
     if (item) updateSearchHaystack(item);
     clearTimeout(saveNotes.timer);
     saveNotes.timer = setTimeout(saveNotes, 200);
+  });
+
+  function startNoteEdit(row) {
+    if (!row) return;
+    var input = row.querySelector('.user-note-input');
+    if (!input) return;
+    els.sections.querySelectorAll('.item-row.is-editing-note').forEach(function (other) {
+      if (other !== row) other.classList.remove('is-editing-note');
+    });
+    input.dataset.origValue = state.notes[Number(input.dataset.id)] || '';
+    row.classList.add('is-editing-note');
+    input.focus();
+    var len = input.value.length;
+    try { input.setSelectionRange(len, len); } catch (e) {}
+  }
+
+  els.sections.addEventListener('keydown', function (event) {
+    var input = event.target;
+    if (!input.classList.contains('user-note-input')) return;
+    var row = input.closest('.item-row');
+    if (!row || !row.classList.contains('is-editing-note')) return;
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      input.blur();
+    } else if (event.key === 'Escape') {
+      event.preventDefault();
+      var orig = input.dataset.origValue || '';
+      var id = Number(input.dataset.id);
+      input.value = orig;
+      if (orig) state.notes[id] = orig;
+      else delete state.notes[id];
+      syncRowNoteUI(row, orig, state.query);
+      var item = findItem(id);
+      if (item) updateSearchHaystack(item);
+      clearTimeout(saveNotes.timer);
+      saveNotes();
+      input.blur();
+    }
+  });
+
+  els.sections.addEventListener('focusout', function (event) {
+    var input = event.target;
+    if (!input.classList.contains('user-note-input')) return;
+    var row = input.closest('.item-row');
+    if (!row || !row.classList.contains('is-editing-note')) return;
+    var id = Number(input.dataset.id);
+    var value = input.value.trim();
+    if (value) state.notes[id] = value;
+    else delete state.notes[id];
+    input.value = value;
+    row.classList.remove('is-editing-note');
+    delete input.dataset.origValue;
+    syncRowNoteUI(row, value, state.query);
+    var item = findItem(id);
+    if (item) updateSearchHaystack(item);
+    clearTimeout(saveNotes.timer);
+    saveNotes();
   });
 
   function syncProgressUI() {
@@ -1147,12 +1230,22 @@
     document.querySelectorAll('.user-note-input').forEach(function (input) {
       var nextVal = state.notes[Number(input.dataset.id)] || '';
       if (input.value !== nextVal) input.value = nextVal;
+      var row = input.closest('.item-row');
+      if (row) {
+        row.classList.remove('is-editing-note');
+        syncRowNoteUI(row, nextVal, state.query);
+      }
     });
     updateProgress();
     applyFilter();
   }
 
   els.sections.addEventListener('click', function (event) {
+    var editNote = event.target.closest('[data-action="edit-note"]');
+    if (editNote) {
+      startNoteEdit(editNote.closest('.item-row'));
+      return;
+    }
     var fill = event.target.closest('[data-action="fill-merged"]');
     if (fill) {
       openMergedForm(Number(fill.dataset.id));
@@ -1548,7 +1641,30 @@
     els.sidebarBackdrop.addEventListener('click', function () { setDrawerOpen(false); });
   }
   els.toc.addEventListener('click', function (event) {
-    if (event.target.closest('a') && window.innerWidth <= 1024) setDrawerOpen(false);
+    var link = event.target.closest('a[data-toc]');
+    if (!link) return;
+    var targetId = link.dataset.toc;
+    var target = document.getElementById(targetId);
+    if (!target) return;
+    event.preventDefault();
+    if (window.innerWidth <= 1024) setDrawerOpen(false);
+    if (target.classList.contains('is-hidden-section')) return;
+    if (state.activeTocLink && state.activeTocLink !== link) {
+      state.activeTocLink.classList.remove('is-current');
+    }
+    link.classList.add('is-current');
+    state.activeTocLink = link;
+    if (history.replaceState) {
+      try { history.replaceState(null, '', '#' + encodeURIComponent(targetId)); } catch (e) {}
+    }
+    var header = document.getElementById('topbar');
+    var offset = (header ? header.getBoundingClientRect().height : 56) + 12;
+    var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var scrollToTarget = function () {
+      var top = Math.max(0, target.getBoundingClientRect().top + window.scrollY - offset);
+      window.scrollTo({ top: top, behavior: reduced ? 'auto' : 'smooth' });
+    };
+    requestAnimationFrame(scrollToTarget);
   });
 
   /* ---------- Confirm modal events ---------- */
