@@ -2,16 +2,30 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="description" content="剑网3 秘境特殊掉落挂件图鉴，支持搜索、筛选、折叠与已获得进度记录。">
   <meta name="theme-color" content="#f7f6f2">
   <title>秘境特殊掉落 · 剑网3挂件图鉴</title>
   <link rel="stylesheet" href="assets/css/style.css">
   <link rel="stylesheet" href="assets/css/liquid-glass.css" id="liquidGlassCSS" disabled>
+  <script>
+    (function () {
+      try {
+        if (window.localStorage.getItem('jx3loot_theme') === 'glass') {
+          var link = document.getElementById('liquidGlassCSS');
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (link) link.disabled = false;
+          if (meta) meta.setAttribute('content', '#0a0e1a');
+        }
+      } catch (e) {}
+    })();
+  </script>
 </head>
 <body>
   <a class="skip-link" href="#main">跳转到正文</a>
 
   <header class="topbar" id="topbar">
+    <button class="icon-btn menu-toggle-btn" id="sidebarToggleBtn" type="button" aria-label="打开目录与筛选" aria-controls="sidebar" aria-expanded="false">☰</button>
     <div class="brand">
       <h1>秘境特殊掉落</h1>
       <span class="brand-sub">剑网3 · 挂件图鉴</span>
@@ -42,11 +56,13 @@
     </div>
   </header>
 
+  <div class="sidebar-backdrop" id="sidebarBackdrop" hidden></div>
   <div class="layout">
     <aside class="sidebar" id="sidebar" aria-label="目录与筛选">
       <div class="sidebar-inner">
-        <div class="sidebar-head">
+        <div class="sidebar-head sidebar-top-head">
           <h2>目录</h2>
+          <button class="icon-btn sidebar-close-btn" id="sidebarCloseBtn" type="button" aria-label="关闭目录与筛选">×</button>
         </div>
 
         <div class="filter-block role-block">
@@ -203,7 +219,24 @@
     </div>
   </div>
 
-  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+  <div class="modal" id="confirmModal" hidden>
+    <div class="modal-card confirm-modal-card" role="alertdialog" aria-modal="true" aria-labelledby="confirmModalTitle" aria-describedby="confirmModalMessage">
+      <div class="modal-head">
+        <h2 id="confirmModalTitle">确认操作</h2>
+        <button class="icon-btn" id="closeConfirmModalBtn" type="button" aria-label="关闭">×</button>
+      </div>
+      <p class="confirm-message" id="confirmModalMessage"></p>
+      <div class="modal-foot">
+        <button class="text-btn" id="cancelConfirmBtn" type="button">取消</button>
+        <button class="primary-btn danger-btn" id="okConfirmBtn" type="button">确认</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden>
+    <span id="toastText"></span>
+    <button class="toast-action" id="toastActionBtn" type="button" hidden></button>
+  </div>
 
   <button class="theme-fab" id="themeToggleBtn" type="button" aria-label="切换主题" title="切换主题">☾</button>
   <button class="back-top" id="backTopBtn" type="button" aria-label="回到顶部" title="回到顶部">↑</button>
@@ -211,7 +244,6 @@
   <script src="assets/js/data.js"></script>
   <script src="assets/js/item-lookup.js"></script>
   <script src="assets/js/manual-data.js"></script>
-  <script src="assets/js/sect-icons-data.js"></script>
   <script src="assets/js/app.js"></script>
 </body>
 </html>
