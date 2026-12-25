@@ -429,13 +429,22 @@ body.drawer-open { overflow: hidden; }
 }
 
 @media (max-width: 640px) {
-  .topbar { padding: 0 10px; gap: 8px; }
+  .topbar { padding: 0 10px; gap: 6px; }
+  .brand { flex: 1; min-width: 0; overflow: hidden; }
   .brand-sub, .view-switcher, .role-switcher-btn .role-server { display: none; }
-  .brand h1 { font-size: 15px; }
-  .topbar-actions { gap: 6px; }
-  .role-switcher-btn { max-width: 112px; padding: 4px 8px; }
-  .progress-pill { min-width: 72px; padding: 4px 8px; font-size: 11px; }
-  .share-progress-btn { padding: 5px 10px; font-size: 12px; }
+  .brand h1 { font-size: 14px; overflow: hidden; text-overflow: ellipsis; }
+  .topbar-actions { flex: none; gap: 5px; }
+  .role-switcher-btn { max-width: 102px; padding: 4px 7px; }
+  .role-menu {
+    position: fixed;
+    top: calc(var(--header-h) + 6px);
+    left: 10px;
+    right: 10px;
+    width: auto;
+    max-height: 60dvh;
+  }
+  .progress-pill { min-width: 0; padding: 4px 7px; font-size: 11px; white-space: nowrap; }
+  .share-progress-btn { padding: 4px 8px; font-size: 12px; }
   .content { padding: 14px 12px calc(76px + env(safe-area-inset-bottom)); }
   .legend { gap: 4px 12px; font-size: 11px; }
   .section-title-row h2 { font-size: 16px; }
