@@ -35,11 +35,19 @@
     mergedGroups: {},
     viewMode: 'dual',
     pendingCount: 0,
-    pendingImport: null
+    pendingImport: null,
+    migratedOnBoot: false,
+    composing: false,
+    storageWarned: false,
+    activeTocLink: null
   };
 
   var els = {
     main: document.getElementById('main'),
+    sidebar: document.getElementById('sidebar'),
+    sidebarBackdrop: document.getElementById('sidebarBackdrop'),
+    sidebarToggleBtn: document.getElementById('sidebarToggleBtn'),
+    sidebarCloseBtn: document.getElementById('sidebarCloseBtn'),
     sections: document.getElementById('sections'),
     viewSwitcher: document.getElementById('viewSwitcher'),
     viewModeBtns: Array.prototype.slice.call(document.querySelectorAll('[data-view-mode]')),
@@ -55,6 +63,14 @@
     sourceNote: document.getElementById('sourceNote'),
     lead: document.getElementById('leadText'),
     toast: document.getElementById('toast'),
+    toastText: document.getElementById('toastText'),
+    toastActionBtn: document.getElementById('toastActionBtn'),
+    confirmModal: document.getElementById('confirmModal'),
+    confirmModalTitle: document.getElementById('confirmModalTitle'),
+    confirmModalMessage: document.getElementById('confirmModalMessage'),
+    closeConfirmModalBtn: document.getElementById('closeConfirmModalBtn'),
+    cancelConfirmBtn: document.getElementById('cancelConfirmBtn'),
+    okConfirmBtn: document.getElementById('okConfirmBtn'),
     toggleAllBtn: document.getElementById('toggleAllBtn'),
     exportBtn: document.getElementById('exportDataBtn'),
     importBtn: document.getElementById('importDataBtn'),
@@ -107,10 +123,16 @@
   var EXPORT_H = 2492;
   var EXPORT_COLS = 17;
   var EXPORT_ROWS = 26;
+  var EXPORT_IMG_TIMEOUT_MS = 6000;
   var exportBusy = false;
   var exportGeneration = 0;
   var exportFullCanvas = null;
   var exportLastContext = null;
+  var sectIconsPromise = null;
+  var searchHaystacks = {};
+  var confirmCallback = null;
+  var toastActionHandler = null;
+  var searchDebounceTimer = null;
 
   /* ---------- Utilities ---------- */
   function escapeHtml(str) {
@@ -123,22 +145,66 @@
     return escapeHtml(str).replace(/\n/g, '<br>');
   }
 
+  /* Match raw text first so HTML entities (&amp;, &#39;, etc.) are never corrupted */
   function highlight(str, query) {
-    var safe = escapeHtml(str);
-    if (!query) return safe;
-    var q = escapeHtml(query).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    try {
-      return safe.replace(new RegExp(q, 'gi'), function (m) { return '<mark>' + m + '</mark>'; });
-    } catch (e) {
-      return safe;
+    var raw = String(str == null ? '' : str);
+    if (!query) return escapeHtml(raw);
+    var lowerRaw = raw.toLowerCase();
+    var lowerQ = String(query).toLowerCase();
+    if (!lowerQ) return escapeHtml(raw);
+    var out = '';
+    var pos = 0;
+    var idx;
+    while ((idx = lowerRaw.indexOf(lowerQ, pos)) !== -1) {
+      out += escapeHtml(raw.slice(pos, idx));
+      out += '<mark>' + escapeHtml(raw.slice(idx, idx + lowerQ.length)) + '</mark>';
+      pos = idx + lowerQ.length;
     }
+    out += escapeHtml(raw.slice(pos));
+    return out;
   }
 
-  function showToast(message) {
-    els.toast.textContent = message;
+  function showToast(message, options) {
+    var opts = options || {};
+    els.toastText.textContent = message;
+    toastActionHandler = typeof opts.onAction === 'function' ? opts.onAction : null;
+    if (opts.actionLabel && toastActionHandler) {
+      els.toastActionBtn.textContent = opts.actionLabel;
+      els.toastActionBtn.hidden = false;
+    } else {
+      els.toastActionBtn.hidden = true;
+      els.toastActionBtn.textContent = '';
+    }
     els.toast.hidden = false;
     clearTimeout(showToast.timer);
-    showToast.timer = setTimeout(function () { els.toast.hidden = true; }, 1800);
+    showToast.timer = setTimeout(function () {
+      els.toast.hidden = true;
+      toastActionHandler = null;
+    }, opts.duration || (toastActionHandler ? 5000 : 1900));
+  }
+
+  if (els.toastActionBtn) {
+    els.toastActionBtn.addEventListener('click', function () {
+      var fn = toastActionHandler;
+      toastActionHandler = null;
+      els.toast.hidden = true;
+      clearTimeout(showToast.timer);
+      if (fn) fn();
+    });
+  }
+
+  function openConfirm(title, message, onConfirm, confirmLabel) {
+    confirmCallback = typeof onConfirm === 'function' ? onConfirm : null;
+    els.confirmModalTitle.textContent = title || '确认操作';
+    els.confirmModalMessage.textContent = message || '';
+    els.okConfirmBtn.textContent = confirmLabel || '确认';
+    els.confirmModal.hidden = false;
+    els.okConfirmBtn.focus();
+  }
+
+  function closeConfirm() {
+    els.confirmModal.hidden = true;
+    confirmCallback = null;
   }
 
   function sectIcon(sect) {
@@ -167,7 +233,33 @@
   }
 
   function writeStore(key, value) {
-    try { window.localStorage.setItem(key, value); } catch (e) { /* ignore */ }
+    try {
+      window.localStorage.setItem(key, value);
+      return true;
+    } catch (e) {
+      if (!state.storageWarned) {
+        state.storageWarned = true;
+        showToast('本机存储不可用或已满，请及时导出 JSON 备份进度', { duration: 4200 });
+      }
+      return false;
+    }
+  }
+
+  function loadSectIconsData() {
+    if (window.SECT_ICON_DATA) return Promise.resolve(window.SECT_ICON_DATA);
+    if (sectIconsPromise) return sectIconsPromise;
+    sectIconsPromise = new Promise(function (resolve) {
+      var script = document.createElement('script');
+      script.src = 'assets/js/sect-icons-data.js';
+      script.async = true;
+      script.onload = function () { resolve(window.SECT_ICON_DATA || {}); };
+      script.onerror = function () {
+        sectIconsPromise = null;
+        resolve({});
+      };
+      document.head.appendChild(script);
+    });
+    return sectIconsPromise;
   }
 
   /* ---------- Merged ID helpers ---------- */
@@ -301,7 +393,10 @@
             role.server = role.server || '';
             if (!role.id) role.id = newRole('', '', '').id;
           });
-          if (!findRole(parsed, parsed.activeId)) parsed.activeId = parsed.roles[0].id;
+          if (!findRole(parsed, parsed.activeId)) {
+            var cookieActive = readCookie(ACTIVE_COOKIE_KEY);
+            parsed.activeId = findRole(parsed, cookieActive) ? cookieActive : parsed.roles[0].id;
+          }
           parsed.format = 'jx3-lootbook';
           parsed.version = 2;
           return parsed;
@@ -310,6 +405,7 @@
     }
 
     /* Migrate legacy single-role data into a default role. */
+    state.migratedOnBoot = true;
     var legacyOwned = readStore(LEGACY_OWNED_KEY);
     var legacyNotes = readStore(LEGACY_NOTES_KEY);
     if (legacyOwned === null) legacyOwned = readCookie(LEGACY_OWNED_KEY);
@@ -457,13 +553,26 @@
     if (role) role.owned = expanded;
   }
 
+  function updateSearchHaystack(item) {
+    searchHaystacks[item.id] = [item.name, item.boss, item.part, item.note, state.notes[item.id] || ''].join(' ').toLowerCase();
+  }
+
+  function rebuildSearchHaystacks() {
+    searchHaystacks = {};
+    view.sections.forEach(function (s) {
+      s.groups.forEach(function (g) {
+        g.items.forEach(updateSearchHaystack);
+      });
+    });
+  }
+
   /* ---------- Rendering ---------- */
   function itemIconHtml(item) {
     if (item.iconId) {
       return '<a class="item-icon-link" href="https://www.jx3box.com/item/view/' + encodeURIComponent(item.mergedId) +
         '" target="_blank" rel="noopener noreferrer" title="在剑网3魔盒查看">' +
         '<img class="item-icon" src="https://icon.jx3box.com/icon/' + encodeURIComponent(item.iconId) +
-        '.png" alt="" loading="lazy" onerror="this.classList.add(\'is-broken\');this.parentNode.classList.add(\'is-broken\')"></a>';
+        '.png" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"></a>';
     }
     if (item.mergedSource === 'conflict' || item.mergedSource === 'unknown') {
       return '<button type="button" class="item-icon-missing" data-action="fill-merged" data-id="' + item.id +
@@ -472,8 +581,9 @@
     return '<span class="item-icon-placeholder" title="暂无物品图标"></span>';
   }
 
-  function itemNameHtml(item) {
-    var html = itemIconHtml(item) + highlight(item.name, state.query);
+  /* Separated from icon node so search highlighting never destroys/recreates <img> */
+  function itemLabelHtml(item) {
+    var html = highlight(item.name, state.query);
     if (item.star) html += ' <span class="star" title="特效挂件">★</span>';
     if (item.variant) html += ' <span class="badge variant">改款</span>';
     if (item.manual) html += ' <span class="badge manual">手动</span>';
@@ -482,6 +592,10 @@
         '">填写合表ID</button>';
     }
     return html;
+  }
+
+  function itemNameHtml(item) {
+    return itemIconHtml(item) + '<span class="item-label">' + itemLabelHtml(item) + '</span>';
   }
 
   function itemRow(item) {
@@ -803,19 +917,25 @@
     }
     var target = findRole(state.profiles, id);
     if (!target) return;
-    if (!window.confirm('确定删除角色「' + roleLabel(target) + '」及其勾选与备注吗？此操作不可撤销。')) return;
-    state.profiles.roles = roles.filter(function (r) { return r.id !== id; });
-    if (state.profiles.activeId === id) {
-      var next = state.profiles.roles[0];
-      state.profiles.activeId = next.id;
-      state.owned = next.owned;
-      state.notes = next.notes;
-    }
-    expandOwnedGroups();
-    saveProfiles();
-    renderRoleUI();
-    syncProgressUI();
-    showToast('角色已删除');
+    openConfirm(
+      '删除角色',
+      '确定删除角色「' + roleLabel(target) + '」及其勾选与备注吗？此操作不可撤销。',
+      function () {
+        state.profiles.roles = state.profiles.roles.filter(function (r) { return r.id !== id; });
+        if (state.profiles.activeId === id) {
+          var next = state.profiles.roles[0];
+          state.profiles.activeId = next.id;
+          state.owned = next.owned;
+          state.notes = next.notes;
+        }
+        expandOwnedGroups();
+        saveProfiles();
+        renderRoleUI();
+        syncProgressUI();
+        showToast('角色已删除');
+      },
+      '删除'
+    );
   }
 
   /* ---------- Filtering ---------- */
@@ -825,11 +945,21 @@
     if (state.quick === 'missing' && state.owned[item.id]) return false;
     if (state.part !== 'all' && item.part !== state.part) return false;
     if (state.query) {
-      var haystack = [item.name, item.boss, item.part, item.note, state.notes[item.id] || ''].join(' ').toLowerCase();
+      var haystack = searchHaystacks[item.id];
+      if (haystack === undefined) {
+        updateSearchHaystack(item);
+        haystack = searchHaystacks[item.id];
+      }
       if (haystack.indexOf(state.query.toLowerCase()) === -1) return false;
     }
     if (!roleVisible(item)) return false;
     return true;
+  }
+
+  function visibleTotalCount() {
+    var n = 0;
+    view.sections.forEach(function (s) { n += sectionVisibleCount(s); });
+    return n;
   }
 
   /* 角色门派可见性：无 sect 的条目对所有角色可见；有 sect 的只对同门派角色可见。
@@ -876,29 +1006,75 @@
     });
   }
 
+  var lastHighlightQuery = '';
+
+  function syncBaizhanTip() {
+    var existing = document.getElementById('baizhanEmptyTip');
+    var baizhanSec = els.sections.querySelector('.section[data-section="v12"]');
+    if (!baizhanSec) return;
+    var role = currentRole();
+    var needsTip = !role || !role.sect || role.sect === '无相';
+    if (!needsTip || state.filtering) {
+      if (existing) existing.remove();
+      return;
+    }
+    if (existing) return;
+    var tip = document.createElement('div');
+    tip.id = 'baizhanEmptyTip';
+    tip.className = 'baizhan-empty-tip';
+    tip.innerHTML = '<span>当前角色未设置门派（或为「无相」），百战异闻录·武技殊影图已隐藏。</span>' +
+      '<button type="button" class="text-btn" id="baizhanEditRoleBtn">设置门派</button>';
+    baizhanSec.appendChild(tip);
+    var editBtn = tip.querySelector('#baizhanEditRoleBtn');
+    if (editBtn) {
+      editBtn.addEventListener('click', function () {
+        if (role) openRoleForm(role.id);
+      });
+    }
+  }
+
   function applyFilter() {
     state.filtering = !!(state.query || state.quick !== 'all' || state.part !== 'all');
+    var queryChanged = state.query !== lastHighlightQuery;
     var visible = 0;
     els.sections.querySelectorAll('.section').forEach(function (secEl) {
       var secId = secEl.dataset.section;
       var secVisible = 0;
       secEl.querySelectorAll('.group').forEach(function (grpEl) {
         var grpVisible = 0;
-        var sample = grpEl.querySelector('.item-row');
-        var ctx = sample ? itemIndex[Number(sample.dataset.id)] : null;
-        if (ctx) grpEl.querySelector('.group-toggle h3').innerHTML = highlight(ctx.group, state.query).replace(/\n/g, '<br>');
+        if (queryChanged) {
+          var sample = grpEl.querySelector('.item-row');
+          var ctx = sample ? itemIndex[Number(sample.dataset.id)] : null;
+          if (ctx) grpEl.querySelector('.group-toggle h3').innerHTML = highlight(ctx.group, state.query).replace(/\n/g, '<br>');
+        }
         grpEl.querySelectorAll('.item-row').forEach(function (row) {
           var item = findItem(Number(row.dataset.id));
           var match = item ? itemMatches(item) : false;
-          row.classList.toggle('is-hidden', !match);
-          if (item) row.querySelector('.item-name').innerHTML = itemNameHtml(item);
+          var wasHidden = row.classList.contains('is-hidden');
+          if (wasHidden !== !match) row.classList.toggle('is-hidden', !match);
+          if (item && queryChanged && match) {
+            var labelEl = row.querySelector('.item-label');
+            if (labelEl) labelEl.innerHTML = itemLabelHtml(item);
+            var partEl = row.querySelector('.part-tag');
+            if (partEl && item.part) partEl.innerHTML = highlight(item.part, state.query);
+            var bossEl = row.querySelector('.col-boss');
+            if (bossEl && item.boss) bossEl.innerHTML = highlight(item.boss, state.query);
+            var noteEl = row.querySelector('.note-text');
+            if (noteEl && item.note) noteEl.innerHTML = highlight(item.note, state.query).replace(/\n/g, '<br>');
+          }
           if (match) grpVisible++;
         });
-        grpEl.classList.toggle('is-hidden-group', grpVisible === 0);
+        var hideGrp = grpVisible === 0;
+        if (grpEl.classList.contains('is-hidden-group') !== hideGrp) {
+          grpEl.classList.toggle('is-hidden-group', hideGrp);
+        }
         if (state.filtering && grpVisible > 0) grpEl.classList.remove('collapsed');
         secVisible += grpVisible;
       });
-      secEl.classList.toggle('is-hidden-section', secVisible === 0);
+      var hideSec = secVisible === 0;
+      if (secEl.classList.contains('is-hidden-section') !== hideSec) {
+        secEl.classList.toggle('is-hidden-section', hideSec);
+      }
       var body = secEl.querySelector('.section-body');
       var btn = secEl.querySelector('.section-toggle');
       if (state.filtering && secVisible > 0) {
@@ -914,11 +1090,16 @@
       visible += secVisible;
     });
 
+    lastHighlightQuery = state.query;
+    var roleTotal = visibleTotalCount();
     els.emptyState.hidden = visible !== 0;
-    els.resultHint.textContent = state.filtering ? ('匹配 ' + visible + ' / ' + totalCount() + ' 件') : '显示全部 ' + totalCount() + ' 件';
+    els.resultHint.textContent = state.filtering
+      ? ('匹配 ' + visible + ' / ' + roleTotal + ' 件')
+      : ('显示全部 ' + roleTotal + ' 件');
     els.clearSearch.hidden = !state.query;
     syncDualColumns();
     updateSectCounts();
+    syncBaizhanTip();
   }
 
   /* ---------- Events: items ---------- */
@@ -949,18 +1130,23 @@
     var value = input.value.trim();
     if (value) state.notes[id] = value;
     else delete state.notes[id];
+    var item = findItem(id);
+    if (item) updateSearchHaystack(item);
     clearTimeout(saveNotes.timer);
     saveNotes.timer = setTimeout(saveNotes, 200);
   });
 
   function syncProgressUI() {
+    rebuildSearchHaystacks();
     document.querySelectorAll('.owned-check').forEach(function (cb) {
       var checked = !!state.owned[Number(cb.dataset.id)];
-      cb.checked = checked;
-      cb.closest('tr').classList.toggle('is-owned', checked);
+      if (cb.checked !== checked) cb.checked = checked;
+      var tr = cb.closest('tr');
+      if (tr) tr.classList.toggle('is-owned', checked);
     });
     document.querySelectorAll('.user-note-input').forEach(function (input) {
-      input.value = state.notes[Number(input.dataset.id)] || '';
+      var nextVal = state.notes[Number(input.dataset.id)] || '';
+      if (input.value !== nextVal) input.value = nextVal;
     });
     updateProgress();
     applyFilter();
@@ -1046,11 +1232,22 @@
     item.iconId = iconForMergedId(value);
     delete item.idCandidates;
     closeMergedForm();
-    render();
     buildIndex();
     expandOwnedGroups();
     saveOwned();
-    applyFilter();
+    var targetRow = els.sections.querySelector('.item-row[data-id="' + item.id + '"]');
+    if (targetRow) {
+      var nameEl = targetRow.querySelector('.item-name');
+      if (nameEl) nameEl.innerHTML = itemNameHtml(item);
+    }
+    ownedIdsFor(item).forEach(function (relatedId) {
+      var row = els.sections.querySelector('.item-row[data-id="' + relatedId + '"]');
+      var check = els.sections.querySelector('.owned-check[data-id="' + relatedId + '"]');
+      var isOwned = !!state.owned[relatedId];
+      if (row) row.classList.toggle('is-owned', isOwned);
+      if (check) check.checked = isOwned;
+    });
+    updateProgress();
     showToast('合表ID已保存，同物品勾选已同步');
   });
 
@@ -1147,12 +1344,27 @@
     }
   });
 
-  /* ---------- Events: filters ---------- */
-  els.search.addEventListener('input', function () {
-    state.query = els.search.value.trim();
+  /* ---------- Events: filters (IME-safe debounce) ---------- */
+  function runSearchNow() {
+    clearTimeout(searchDebounceTimer);
+    var next = els.search.value.trim();
+    if (next === state.query) return;
+    state.query = next;
     applyFilter();
+  }
+  els.search.addEventListener('compositionstart', function () { state.composing = true; });
+  els.search.addEventListener('compositionend', function () {
+    state.composing = false;
+    runSearchNow();
+  });
+  els.search.addEventListener('input', function () {
+    els.clearSearch.hidden = !els.search.value;
+    if (state.composing) return;
+    clearTimeout(searchDebounceTimer);
+    searchDebounceTimer = setTimeout(runSearchNow, 120);
   });
   els.clearSearch.addEventListener('click', function () {
+    clearTimeout(searchDebounceTimer);
     els.search.value = '';
     state.query = '';
     applyFilter();
@@ -1174,6 +1386,7 @@
     applyFilter();
   });
   document.getElementById('resetFiltersBtn').addEventListener('click', function () {
+    clearTimeout(searchDebounceTimer);
     state.query = '';
     state.quick = 'all';
     state.part = 'all';
@@ -1183,18 +1396,64 @@
     applyFilter();
   });
   document.getElementById('resetOwnedBtn').addEventListener('click', function () {
-    if (!window.confirm('确定清空当前角色的已获得记录吗？此操作不可撤销。')) return;
-    state.owned = {};
-    saveOwned();
-    syncProgressUI();
-    showToast('已清空当前角色的勾选记录');
+    var role = currentRole();
+    if (!role) return;
+    var count = Object.keys(role.owned).length;
+    if (!count) { showToast('当前角色暂无已获得记录'); return; }
+    openConfirm(
+      '清空已获得记录',
+      '确定清空当前角色「' + roleLabel(role) + '」的 ' + count + ' 条已获得记录吗？',
+      function () {
+        var backup = cloneMap(role.owned);
+        var fresh = {};
+        role.owned = fresh;
+        state.owned = fresh;
+        saveOwned();
+        syncProgressUI();
+        showToast('已清空当前角色的勾选记录', {
+          actionLabel: '撤销',
+          duration: 5000,
+          onAction: function () {
+            role.owned = backup;
+            state.owned = backup;
+            saveOwned();
+            syncProgressUI();
+            showToast('已恢复已获得记录');
+          }
+        });
+      },
+      '清空'
+    );
   });
   document.getElementById('resetNotesBtn').addEventListener('click', function () {
-    if (!window.confirm('确定清空当前角色的所有「我的备注」吗？此操作不可撤销。')) return;
-    state.notes = {};
-    saveNotes();
-    syncProgressUI();
-    showToast('已清空当前角色的备注');
+    var role = currentRole();
+    if (!role) return;
+    var count = Object.keys(role.notes).length;
+    if (!count) { showToast('当前角色暂无个人备注'); return; }
+    openConfirm(
+      '清空我的备注',
+      '确定清空当前角色「' + roleLabel(role) + '」的 ' + count + ' 条备注吗？',
+      function () {
+        var backup = cloneMap(role.notes);
+        var fresh = {};
+        role.notes = fresh;
+        state.notes = fresh;
+        saveNotes();
+        syncProgressUI();
+        showToast('已清空当前角色的备注', {
+          actionLabel: '撤销',
+          duration: 5000,
+          onAction: function () {
+            role.notes = backup;
+            state.notes = backup;
+            saveNotes();
+            syncProgressUI();
+            showToast('已恢复个人备注');
+          }
+        });
+      },
+      '清空'
+    );
   });
   els.toggleAllBtn.addEventListener('click', function () {
     var anyOpen = Array.prototype.some.call(els.sections.querySelectorAll('.section'), function (sec) {
@@ -1269,18 +1528,56 @@
     applyViewMode();
   });
 
-  /* ---------- Scroll spy ---------- */
+  /* ---------- Mobile drawer ---------- */
+  function setDrawerOpen(open) {
+    if (!els.sidebar) return;
+    els.sidebar.classList.toggle('is-open', open);
+    if (els.sidebarBackdrop) els.sidebarBackdrop.hidden = !open;
+    if (els.sidebarToggleBtn) els.sidebarToggleBtn.setAttribute('aria-expanded', String(open));
+    document.body.classList.toggle('drawer-open', open);
+  }
+  if (els.sidebarToggleBtn) {
+    els.sidebarToggleBtn.addEventListener('click', function () {
+      setDrawerOpen(!els.sidebar.classList.contains('is-open'));
+    });
+  }
+  if (els.sidebarCloseBtn) {
+    els.sidebarCloseBtn.addEventListener('click', function () { setDrawerOpen(false); });
+  }
+  if (els.sidebarBackdrop) {
+    els.sidebarBackdrop.addEventListener('click', function () { setDrawerOpen(false); });
+  }
+  els.toc.addEventListener('click', function (event) {
+    if (event.target.closest('a') && window.innerWidth <= 1024) setDrawerOpen(false);
+  });
+
+  /* ---------- Confirm modal events ---------- */
+  els.closeConfirmModalBtn.addEventListener('click', closeConfirm);
+  els.cancelConfirmBtn.addEventListener('click', closeConfirm);
+  els.confirmModal.addEventListener('click', function (event) {
+    if (event.target === els.confirmModal) closeConfirm();
+  });
+  els.okConfirmBtn.addEventListener('click', function () {
+    var fn = confirmCallback;
+    closeConfirm();
+    if (fn) fn();
+  });
+
+  /* ---------- Scroll spy (cached active link) ---------- */
   function setupScrollSpy() {
     if (observer) observer.disconnect();
+    state.activeTocLink = null;
     if (!('IntersectionObserver' in window)) return;
     var links = {};
     els.toc.querySelectorAll('a').forEach(function (a) { links[a.dataset.toc] = a; });
     observer = new IntersectionObserver(function (entries) {
       entries.forEach(function (entry) {
         if (!entry.isIntersecting) return;
-        Object.keys(links).forEach(function (key) { links[key].classList.remove('is-current'); });
-        var a = links[entry.target.dataset.section];
-        if (a) a.classList.add('is-current');
+        var next = links[entry.target.dataset.section];
+        if (!next || next === state.activeTocLink) return;
+        if (state.activeTocLink) state.activeTocLink.classList.remove('is-current');
+        next.classList.add('is-current');
+        state.activeTocLink = next;
       });
     }, { rootMargin: '-60px 0px -75% 0px', threshold: 0 });
     els.sections.querySelectorAll('.section').forEach(function (sec) { observer.observe(sec); });
@@ -1289,10 +1586,37 @@
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape') {
       closeRoleMenu();
+      setDrawerOpen(false);
+      if (!els.confirmModal.hidden) closeConfirm();
       if (!els.roleModal.hidden) closeRoleForm();
       if (!els.mergedModal.hidden) closeMergedForm();
       if (!els.exportImageModal.hidden) closeExportModal();
       if (!els.importModal.hidden) closeImportModal();
+    }
+  });
+
+  /* Capturing icon error fallback (replaces inline onerror attribute) */
+  document.addEventListener('error', function (event) {
+    var el = event.target;
+    if (el && el.tagName === 'IMG' && el.classList.contains('item-icon')) {
+      el.classList.add('is-broken');
+      if (el.parentNode) el.parentNode.classList.add('is-broken');
+    }
+  }, true);
+
+  /* Cross-tab storage sync to prevent silent overwrites */
+  window.addEventListener('storage', function (event) {
+    if (event.key === PROFILE_KEY && event.newValue) {
+      state.profiles = loadProfiles();
+      var active = currentRole();
+      state.owned = active.owned;
+      state.notes = active.notes;
+      expandOwnedGroups();
+      renderRoleUI();
+      syncProgressUI();
+      showToast('已同步其他标签页的最新进度');
+    } else if (event.key === THEME_KEY) {
+      applyTheme(event.newValue || 'light');
     }
   });
 
@@ -1303,6 +1627,7 @@
       version: 2,
       exportedAt: new Date().toISOString(),
       activeId: state.profiles.activeId,
+      mergedOverrides: cloneMap(state.mergedOverrides),
       roles: state.profiles.roles.map(function (role) {
         return {
           id: role.id,
@@ -1357,12 +1682,29 @@
     return items;
   }
 
-  function loadImage(src, crossOrigin) {
+  function loadImage(src, crossOrigin, timeoutMs) {
     return new Promise(function (resolve, reject) {
       var img = new Image();
+      var finished = false;
+      var timer = setTimeout(function () {
+        if (finished) return;
+        finished = true;
+        img.src = '';
+        reject(new Error('图片加载超时'));
+      }, timeoutMs || EXPORT_IMG_TIMEOUT_MS);
       if (crossOrigin) img.crossOrigin = crossOrigin;
-      img.onload = function () { resolve(img); };
-      img.onerror = function () { reject(new Error('图片加载失败')); };
+      img.onload = function () {
+        if (finished) return;
+        finished = true;
+        clearTimeout(timer);
+        resolve(img);
+      };
+      img.onerror = function () {
+        if (finished) return;
+        finished = true;
+        clearTimeout(timer);
+        reject(new Error('图片加载失败'));
+      };
       img.src = src;
     });
   }
@@ -1438,9 +1780,11 @@
     var footerH = 96;
     var font = '"Microsoft YaHei", "PingFang SC", sans-serif';
 
-    ctx.clearRect(0, 0, EXPORT_W, EXPORT_H);
+    var dynRows = Math.max(EXPORT_ROWS, Math.ceil(items.length / EXPORT_COLS));
+    var dynH = dynRows > EXPORT_ROWS ? (EXPORT_H + (dynRows - EXPORT_ROWS) * 84) : EXPORT_H;
+    ctx.clearRect(0, 0, EXPORT_W, dynH);
     ctx.fillStyle = '#f7f6f2';
-    ctx.fillRect(0, 0, EXPORT_W, EXPORT_H);
+    ctx.fillRect(0, 0, EXPORT_W, dynH);
 
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, EXPORT_W, headerH);
@@ -1511,13 +1855,12 @@
     var gridX = margin;
     var gridY = headerH + 30;
     var gridW = EXPORT_W - margin * 2;
-    var gridH = EXPORT_H - gridY - footerH;
+    var gridH = dynH - gridY - footerH;
     var cellW = gridW / EXPORT_COLS;
-    var cellH = gridH / EXPORT_ROWS;
+    var cellH = gridH / dynRows;
     var iconSize = 52;
 
     items.forEach(function (item, index) {
-      if (index >= EXPORT_COLS * EXPORT_ROWS) return;
       var col = index % EXPORT_COLS;
       var row = Math.floor(index / EXPORT_COLS);
       var x = gridX + col * cellW;
@@ -1557,7 +1900,7 @@
       ctx.fillText(fitCanvasText(ctx, label, cellW - 16), x + cellW / 2, y + cellH - 10);
     });
 
-    var footerY = EXPORT_H - footerH;
+    var footerY = dynH - footerH;
     ctx.fillStyle = '#e2e0d7';
     ctx.fillRect(0, footerY, EXPORT_W, 2);
     ctx.fillStyle = '#6e6c62';
@@ -1588,50 +1931,63 @@
 
     var items = exportItemsInOrder();
     var role = currentRole() || {};
-    if (items.length > EXPORT_COLS * EXPORT_ROWS) {
-      showToast('条目超过 ' + (EXPORT_COLS * EXPORT_ROWS) + '，图片仅展示前 ' + (EXPORT_COLS * EXPORT_ROWS) + ' 项');
-    }
+    var dynRows = Math.max(EXPORT_ROWS, Math.ceil(items.length / EXPORT_COLS));
+    var dynH = dynRows > EXPORT_ROWS ? (EXPORT_H + (dynRows - EXPORT_ROWS) * 84) : EXPORT_H;
+    var titleEl = document.getElementById('exportImageModalTitle');
+    if (titleEl) titleEl.textContent = '导出图片 · ' + EXPORT_W + ' × ' + dynH;
 
     var iconUrls = {};
     items.forEach(function (item) {
       if (item.iconId) iconUrls['https://icon.jx3box.com/icon/' + encodeURIComponent(item.iconId) + '.png'] = true;
     });
     var urls = Object.keys(iconUrls);
-    var sectUrl = role.sect && window.SECT_ICON_DATA ? (window.SECT_ICON_DATA[role.sect] || '') : '';
-    var totalJobs = urls.length + (sectUrl ? 1 : 0);
-    var doneJobs = 0;
-    function tick() {
-      doneJobs++;
-      if (generation === exportGeneration) {
-        els.exportStatus.textContent = '正在加载图标 ' + doneJobs + ' / ' + totalJobs + '…';
-      }
-    }
 
-    preloadImages(urls, 'anonymous', tick).then(function (images) {
+    loadSectIconsData().then(function (sectMap) {
       if (generation !== exportGeneration) return null;
-      return preloadImages(sectUrl ? [sectUrl] : [], null, tick).then(function (sectImages) {
+      var sectUrl = role.sect && sectMap ? (sectMap[role.sect] || '') : '';
+      var totalJobs = urls.length + (sectUrl ? 1 : 0);
+      var doneJobs = 0;
+      function tick() {
+        doneJobs++;
+        if (generation === exportGeneration) {
+          els.exportStatus.textContent = '正在加载图标 ' + doneJobs + ' / ' + totalJobs + '…';
+        }
+      }
+
+      return preloadImages(urls, 'anonymous', tick).then(function (images) {
         if (generation !== exportGeneration) return null;
-        els.exportStatus.textContent = '正在绘制图片…';
-        return new Promise(function (resolve) { setTimeout(resolve, 0); }).then(function () {
+        return preloadImages(sectUrl ? [sectUrl] : [], null, tick).then(function (sectImages) {
           if (generation !== exportGeneration) return null;
-          var canvas = document.createElement('canvas');
-          canvas.width = EXPORT_W;
-          canvas.height = EXPORT_H;
-          var ctx = canvas.getContext('2d');
-          var ownedCount = items.reduce(function (n, item) { return n + (exportItemOwned(item) ? 1 : 0); }, 0);
-          exportLastContext = { items: items, role: role, ownedCount: ownedCount };
-          drawExportCard(ctx, items, role, images, sectUrl ? sectImages[sectUrl] : null, ownedCount);
+          els.exportStatus.textContent = '正在绘制图片…';
+          return new Promise(function (resolve) { setTimeout(resolve, 0); }).then(function () {
+            if (generation !== exportGeneration) return null;
+            var canvas = document.createElement('canvas');
+            canvas.width = EXPORT_W;
+            canvas.height = dynH;
+            var ctx = canvas.getContext('2d');
+            if (dynH !== EXPORT_H) {
+              ctx.fillStyle = '#f7f6f2';
+              ctx.fillRect(0, 0, EXPORT_W, dynH);
+            }
+            var ownedCount = items.reduce(function (n, item) { return n + (exportItemOwned(item) ? 1 : 0); }, 0);
+            exportLastContext = { items: items, role: role, ownedCount: ownedCount };
+            drawExportCard(ctx, items, role, images, sectUrl ? sectImages[sectUrl] : null, ownedCount);
 
-          var preview = els.exportPreviewCanvas;
-          var pctx = preview.getContext('2d');
-          pctx.clearRect(0, 0, preview.width, preview.height);
-          pctx.drawImage(canvas, 0, 0, preview.width, preview.height);
+            var preview = els.exportPreviewCanvas;
+            var previewH = Math.round(preview.width * dynH / EXPORT_W);
+            if (preview.height !== previewH) preview.height = previewH;
+            var pctx = preview.getContext('2d');
+            pctx.clearRect(0, 0, preview.width, preview.height);
+            pctx.drawImage(canvas, 0, 0, preview.width, preview.height);
 
-          exportFullCanvas = canvas;
-          exportBusy = false;
-          els.downloadExportImageBtn.disabled = false;
-          els.exportStatus.textContent = '已生成：' + items.length + ' 项，已获得 ' + ownedCount + ' 项。点击「下载 PNG」保存。';
-          return null;
+            exportFullCanvas = canvas;
+            exportBusy = false;
+            els.downloadExportImageBtn.disabled = false;
+            var failedCount = urls.reduce(function (n, u) { return n + (images[u] ? 0 : 1); }, 0);
+            els.exportStatus.textContent = '已生成：' + items.length + ' 项，已获得 ' + ownedCount + ' 项' +
+              (failedCount ? '（' + failedCount + ' 个图标超时或不可用，已用占位符）' : '') + '。点击「下载 PNG」保存。';
+            return null;
+          });
         });
       });
     }).catch(function (e) {
@@ -1674,9 +2030,11 @@
       var message = String(e && e.message ? e.message : e);
       if (/taint|security/i.test(message) && exportLastContext) {
         /* 某些浏览器在 file:// 下仍会污染画布：降级为无图标版本再试一次。 */
+        var fallbackRows = Math.max(EXPORT_ROWS, Math.ceil(exportLastContext.items.length / EXPORT_COLS));
+        var fallbackH = fallbackRows > EXPORT_ROWS ? (EXPORT_H + (fallbackRows - EXPORT_ROWS) * 84) : EXPORT_H;
         var plain = document.createElement('canvas');
         plain.width = EXPORT_W;
-        plain.height = EXPORT_H;
+        plain.height = fallbackH;
         drawExportCard(plain.getContext('2d'), exportLastContext.items, exportLastContext.role, {}, null, exportLastContext.ownedCount);
         exportFullCanvas = plain;
         els.exportStatus.textContent = '已改用无图标版本生成，点击「下载 PNG」保存。';
@@ -1831,7 +2189,13 @@
       seen[role.id] = true;
     });
     var activeId = data.activeId && seen[data.activeId] ? data.activeId : roles[0].id;
-    return { format: 'jx3-lootbook', version: 2, activeId: activeId, roles: roles };
+    var mergedOverrides = {};
+    if (data.mergedOverrides && typeof data.mergedOverrides === 'object' && !Array.isArray(data.mergedOverrides)) {
+      Object.keys(data.mergedOverrides).forEach(function (k) {
+        if (isMergedId(data.mergedOverrides[k])) mergedOverrides[k] = data.mergedOverrides[k];
+      });
+    }
+    return { format: 'jx3-lootbook', version: 2, activeId: activeId, mergedOverrides: mergedOverrides, roles: roles };
   }
 
   els.exportBtn.addEventListener('click', exportData);
@@ -1850,6 +2214,12 @@
     reader.onload = function () {
       try {
         var parsed = parseImport(String(reader.result));
+        if (parsed.mergedOverrides && Object.keys(parsed.mergedOverrides).length) {
+          Object.keys(parsed.mergedOverrides).forEach(function (k) {
+            state.mergedOverrides[k] = parsed.mergedOverrides[k];
+          });
+          saveMergedOverrides();
+        }
         openImportModal(buildImportPlan(parsed.roles));
       } catch (e) {
         showToast('导入失败：' + (e && e.message ? e.message : '文件格式错误'));
@@ -1874,8 +2244,9 @@
 
   /* ---------- Boot ---------- */
   buildIndex();
+  rebuildSearchHaystacks();
   expandOwnedGroups();
-  saveProfiles();
+  if (state.migratedOnBoot) saveProfiles();
   render();
   renderRoleUI();
   applyFilter();
